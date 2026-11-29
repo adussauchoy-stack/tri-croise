@@ -4,57 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<style>html{color-scheme:light}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
-</head>
-<body>
 <title>Tri croisé de poche</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout : une colonne étroite (max 560px), pensée pouce-d'abord ; un stepper collant en haut, une action principale en bas de chaque étape. */
+/* Layout : une colonne étroite (max 560px), pensée pouce-d'abord ; stepper collant en haut, action principale en bas de chaque étape. */
 :root{
   --bg:#eef2f0; --surface:#ffffff; --ink:#16201c; --muted:#5a6863; --line:#d3dcd8;
   --accent:#1d6b58; --accent-ink:#ffffff; --accent-soft:#d9ebe4;
-  --warn:#a9501a; --warn-soft:#f7e4d6;
+  --warn:#a9501a; --warn-soft:#f7e4d6; --bad:#b3261e; --bad-soft:#f9dedc;
   --c1:#1d6b58; --c2:#c0622b; --c3:#3d5fa8; --c4:#9c7f1f; --c5:#8a4f9e; --cl:38%;
   --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-body:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
   --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
-  --r:14px;
+  --r:14px; color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0f1513; --surface:#17201c; --ink:#e4ebe8; --muted:#93a29c; --line:#2a3631;
   --accent:#5cc4a5; --accent-ink:#0b1411; --accent-soft:#1b392f;
-  --warn:#f0a46a; --warn-soft:#3a2618;
+  --warn:#f0a46a; --warn-soft:#3a2618; --bad:#f2948c; --bad-soft:#3d1c1a;
   --c1:#5cc4a5; --c2:#ee9a62; --c3:#86a8ef; --c4:#dcc062; --c5:#c891dc; --cl:68%;
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0f1513; --surface:#17201c; --ink:#e4ebe8; --muted:#93a29c; --line:#2a3631;
   --accent:#5cc4a5; --accent-ink:#0b1411; --accent-soft:#1b392f;
-  --warn:#f0a46a; --warn-soft:#3a2618;
+  --warn:#f0a46a; --warn-soft:#3a2618; --bad:#f2948c; --bad-soft:#3d1c1a;
   --c1:#5cc4a5; --c2:#ee9a62; --c3:#86a8ef; --c4:#dcc062; --c5:#c891dc; --cl:68%;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-body);
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 40px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top, 0px);z-index:10;background:var(--bg)}
 .wrap{max-width:560px;margin:0 auto}
 h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
 h1{font-size:1.75rem;font-weight:700}
 h2{font-size:1.35rem;font-weight:700}
-h3{font-size:1.05rem;font-weight:500}
+h3{font-size:1.05rem;font-weight:500;overflow-wrap:anywhere}
 p{margin:0}
 .muted{color:var(--muted)}
 .small{font-size:.875rem}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .stack{display:flex;flex-direction:column;gap:16px}
+.stack-s{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:8px;align-items:center}
 .grow{flex:1;min-width:0}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);width:100%;padding:14px;font-size:1.05rem}
 .btn.primary:disabled{opacity:.4;cursor:not-allowed}
@@ -65,20 +64,26 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outl
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .field{font:inherit;line-height:1.4;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%;display:block;resize:none;overflow:hidden}
-.mx-legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:.85rem;margin:0}
-.mx-legend dt{font-family:var(--f-mono)}
-.mx-legend dd{margin:0;overflow-wrap:anywhere}
-.vs .name.long{font-size:1.02rem;line-height:1.25}
-.badge{font-family:var(--f-mono);font-size:.8rem;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--accent-ink);font-weight:500}
+.field.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+label.lab{font-size:.8rem;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+.badge{font-family:var(--f-mono);font-size:.8rem;min-width:28px;height:28px;padding:0 4px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--accent-ink);font-weight:500}
 .chip{border:1px dashed var(--line);background:none;border-radius:999px;padding:6px 12px;font-size:.875rem;color:var(--muted);min-height:36px}
+.chip.opt{border-style:solid;color:var(--ink);background:var(--surface)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.tag{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.tag{font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
 .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 > *{min-width:0}
+.check{display:flex;gap:10px;align-items:flex-start;border:0;background:none;padding:6px 0;text-align:left;min-height:44px}
+.check .box{width:22px;height:22px;border-radius:6px;border:2px solid var(--accent);flex:none;display:grid;place-items:center;font-size:.85rem;color:var(--accent-ink);margin-top:1px}
+.check.on .box{background:var(--accent)}
 
 /* En-tête + stepper */
 .top{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);padding-block:12px 10px;display:flex;flex-direction:column;gap:10px}
-.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.step{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:5px;font-size:.72rem;color:var(--muted);text-align:left;min-height:32px}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.step{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:5px;font-size:.7rem;color:var(--muted);text-align:left;min-height:32px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .step i{display:block;height:4px;border-radius:4px;background:var(--line)}
 .step.done i{background:var(--accent);opacity:.45}
 .step.cur{color:var(--ink);font-weight:600}
@@ -98,6 +103,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outl
 .vs .side{display:flex;flex-direction:column;gap:6px;min-width:0}
 .vs .side.r{align-items:flex-end;text-align:right}
 .vs .name{font-family:var(--f-display);font-size:1.3rem;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.vs .name.long{font-size:1.02rem;line-height:1.25}
 .vs .mid{font-family:var(--f-mono);color:var(--muted);padding-top:30px}
 .balance{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;align-items:center;position:relative}
 .balance::before{content:"";position:absolute;left:7%;right:7%;top:50%;height:2px;background:var(--line);z-index:0}
@@ -111,12 +117,12 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outl
 .bal-labels :last-child{text-align:right}
 .verdict{min-height:1.5em;text-align:center;font-weight:600}
 .dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.dot{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-mono);font-size:.72rem;color:var(--muted);padding:0}
+.dot{min-width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-family:var(--f-mono);font-size:.72rem;color:var(--muted);padding:0 4px}
 .dot.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .dot.cur{outline:2px solid var(--accent);outline-offset:1px}
 
 /* Poids */
-.wrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center}
+.wrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
 .wtrack{height:10px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:6px}
 .wtrack span{display:block;height:100%;border-radius:6px}
 .alert{background:var(--warn-soft);color:var(--ink);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -127,22 +133,52 @@ table.mx{border-collapse:collapse;font-family:var(--f-mono);font-size:.85rem;fon
 .mx th{color:var(--muted);font-weight:500}
 .mx td.x{background:var(--bg)}
 .mx td.tot{font-weight:500}
+.mx-legend{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:.85rem;margin:0}
+.mx-legend dt{font-family:var(--f-mono)}
+.mx-legend dd{margin:0;overflow-wrap:anywhere}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 
+/* Barèmes */
+.bhead{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:0;text-align:left;min-height:44px}
+.bhead .chev{margin-left:auto;color:var(--muted);transition:transform .15s}
+.bhead[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.lvl{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:8px;align-items:start}
+.curve svg{width:100%;height:auto;display:block}
+.curve text{font-family:var(--f-mono);font-size:10px;fill:var(--muted)}
+.rule{font-size:.85rem;color:var(--muted)}
+
 /* Notes */
-.nrow{display:flex;flex-direction:column;gap:6px;padding-block:10px;border-top:1px solid var(--line)}
+.nrow{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
 .nrow:first-of-type{border-top:0}
-.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-family:var(--f-mono);font-weight:500}
+.seg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-family:var(--f-mono);font-weight:500;padding:0}
 .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pill{font-family:var(--f-mono);font-size:.8rem;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.tol{background:var(--warn-soft);color:var(--warn)}
+.pill.out{background:var(--bad-soft);color:var(--bad)}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+input[type=range].unset{opacity:.45}
+.ticks{display:flex;justify-content:space-between;gap:6px;font-size:.72rem;color:var(--muted)}
+.ticks span{flex:1;min-width:0;overflow-wrap:anywhere;text-align:center}
+.ticks span:first-child{text-align:left}
+.ticks span:last-child{text-align:right}
+.conf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--muted)}
+.conf button{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;font-size:.8rem;min-height:32px;color:var(--muted)}
+.conf button.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.unc{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--muted)}
+.unc .field{width:84px;min-height:36px;padding:6px 8px}
 
 /* Résultat */
 .win{padding:22px 18px;background:var(--accent);color:var(--accent-ink);border-radius:var(--r);display:flex;flex-direction:column;gap:6px}
 .win .big{font-family:var(--f-display);font-size:2rem;font-weight:700;line-height:1.05;overflow-wrap:anywhere}
-.rank{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center}
+.rank{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:start}
 .rank .pos{font-family:var(--f-mono);color:var(--muted)}
-.contrib{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg);margin-top:6px}
+.contrib{position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg);margin-top:6px}
 .contrib span{display:block;height:100%}
+.range{position:relative;height:6px;margin-top:4px}
+.range i{position:absolute;top:0;height:6px;border-radius:3px;background:var(--muted);opacity:.5}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .sens li{margin-bottom:8px}
@@ -151,58 +187,94 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .footer-actions .btn{flex:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
-
+</head>
+<body>
 <div class="wrap" id="app"></div>
 
 <script>
 (function(){
 const KEY = 'tricroise.v1';
-// A, B, … Z, puis AA, AB, … : autant de critères que nécessaire
-const lab = i => { let s = ''; i++; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
+const EXV = 2;
 const SUGG = ['Prix','Qualité','Temps gagné','Plaisir','Praticité','Risque','Durabilité','Esthétique'];
-const STEPS = [['setup','Critères'],['duels','Duels'],['poids','Poids'],['notes','Notes'],['res','Résultat']];
+const STEPS = [['setup','Critères'],['duels','Duels'],['poids','Poids'],['bareme','Barèmes'],['notes','Notes'],['res','Résultat']];
 const INT = {1:'un peu plus', 2:'plus', 3:'beaucoup plus'};
+const CONF = ['Sûr','Moyen','Peu sûr'];
+const SPREAD = [0, .5, 1];          // incertitude en points (note directe) ou en niveaux (qualitatif)
+const NSIM = 3000;
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct = x => Math.round(x * 100) + ' %';
 const fr = (x, d=1) => x.toFixed(d).replace('.', ',');
-// 5 couleurs choisies, puis des teintes générées (angle d'or) pour les suivantes
+const fn = x => (x == null || !isFinite(x)) ? '' : String(+(+x).toFixed(3)).replace('.', ',');
+const num = s => { if (s == null) return null; const t = String(s).replace(/\s/g,'').replace(',', '.'); if (t === '' || t === '-') return null; const n = Number(t); return isFinite(n) ? n : null; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lab = i => { let s = ''; i++; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 const col = i => i < 5 ? `var(--c${i+1})` : `hsl(${Math.round((i * 137.5 + 20) % 360)} 50% var(--cl))`;
 const fit = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
 
+/* ---------- Modèle ---------- */
+const defQl = () => ({mode:'souple', levels:[{id:uid(),label:'Mauvais',value:0},{id:uid(),label:'Moyen',value:2.5},{id:uid(),label:'Très bien',value:5}]});
+const defQn = () => ({unit:'', dir:'min', obj:null, tol:null, limit:null, dec:true, minV:0, maxV:null, bonusOn:false, bonus:0.5, elim:false, unc:0, bias:'sym'});
+const newCrit = name => ({id:uid(), name, type:'simple'});
+
 function example(){
-  const c = [['ca','Prix'],['cb','Confort'],['cc','Autonomie'],['cd','Poids'],['ce','Entretien']].map(([id,name])=>({id,name}));
-  const o = [['oa','Vélo électrique urbain'],['ob','Vélo classique'],['oc','Vélo cargo']].map(([id,name])=>({id,name}));
-  // v < 0 : critère de gauche gagne ; v > 0 : celui de droite
-  const duels = {'ca|cb':-2,'ca|cc':-1,'ca|cd':-3,'ca|ce':-2,'cb|cc':0,'cb|cd':-2,'cb|ce':-1,'cc|cd':-2,'cc|ce':-1,'cd|ce':1};
-  const n = {oa:[2,4,4,2,3], ob:[5,3,2,5,4], oc:[1,4,3,1,2]};
+  const lv = (pairs) => pairs.map(([label,value]) => ({id:uid(), label, value}));
+  const c = [
+    {id:'ca', name:'Esthétique', type:'quali', ql:{mode:'souple', levels:lv([['Pas beau',0],['Un peu moche',0.5],['Ok',3],['Plutôt beau',4],['Très stylé',5]])}},
+    {id:'cb', name:'Émissions de CO₂', type:'quanti', qn:{...defQn(), unit:'g/km', dir:'min', obj:120, tol:20, limit:200, bonusOn:true, bonus:0.5, unc:15, bias:'pire'}},
+    {id:'cc', name:'Prix d\'achat', type:'quanti', qn:{...defQn(), unit:'€', dir:'min', obj:12000, tol:1500, limit:20000, dec:false, elim:true}},
+    {id:'cd', name:'Fiabilité', type:'quali', ql:{mode:'dur', levels:lv([['Mauvaise',0],['Moyenne',2],['Bonne',4],['Excellente',5]])}},
+    {id:'ce', name:'Confort', type:'simple'},
+  ];
+  const o = [['oa','Citadine essence'],['ob','Compacte hybride'],['oc','SUV diesel']].map(([id,name])=>({id,name}));
+  const duels = {'ca|cb':1,'ca|cc':2,'ca|cd':2,'ca|ce':0,'cb|cc':1,'cb|cd':1,'cb|ce':-1,'cc|cd':-1,'cc|ce':-2,'cd|ce':-2};
+  const vals = {
+    ca:[{v:2.5},{v:3,u:1},{v:3.6}],
+    cb:[{v:125},{v:95},{v:160}],
+    cc:[{v:9500},{v:14500},{v:13000}],
+    cd:[{v:2},{v:3},{v:1,u:1}],
+    ce:[{v:2},{v:4},{v:5,u:1}],
+  };
   const notes = {};
-  o.forEach(op => c.forEach((cr,i) => notes[cr.id+'|'+op.id] = n[op.id][i]));
-  return {id:'exemple', example:true, title:'Quel vélo pour aller au travail ?', criteria:c, options:o, duels, notes, updated:Date.now()};
+  c.forEach(cr => o.forEach((op,i) => notes[cr.id+'|'+op.id] = vals[cr.id][i]));
+  return {id:'exemple', example:true, exv:EXV, title:'Quelle voiture d\'occasion ?', criteria:c, options:o, duels, notes, updated:Date.now()};
+}
+function migrate(d){
+  d.criteria.forEach(c => { if (!c.type) c.type = 'simple'; });
+  Object.keys(d.notes || {}).forEach(k => { if (typeof d.notes[k] === 'number') d.notes[k] = {v:d.notes[k]}; });
+  d.notes = d.notes || {};
+  return d;
 }
 function load(){
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.decisions)) return s; } catch(e){}
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.decisions)) {
+      s.decisions = s.decisions.map(d => (d.example && d.exv !== EXV) ? example() : migrate(d));
+      return s;
+    }
+  } catch(e){}
   return {decisions:[example()]};
 }
 let store = load();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
 
-let ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null};
+let ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null};
 const app = document.getElementById('app');
 const cur = () => store.decisions.find(d => d.id === ui.id);
 const touch = d => { d.updated = Date.now(); save(); };
+const crit = (d, id) => d.criteria.find(c => c.id === id);
 
-/* ---------- Calculs ---------- */
-function validCrit(d){ return d.criteria.filter(c => c.name.trim()); }
-function validOpt(d){ return d.options.filter(o => o.name.trim()); }
+/* ---------- Tri croisé ---------- */
+const validCrit = d => d.criteria.filter(c => c.name.trim());
+const validOpt = d => d.options.filter(o => o.name.trim());
 function pairs(d){
   const c = validCrit(d), p = [];
   for (let i=0;i<c.length;i++) for (let j=i+1;j<c.length;j++) p.push([c[i], c[j], i, j]);
   return p;
 }
 const pkey = (a,b) => a.id + '|' + b.id;
-function duelsDone(d){ return pairs(d).every(([a,b]) => d.duels[pkey(a,b)] !== undefined); }
+const duelsDone = d => pairs(d).every(([a,b]) => d.duels[pkey(a,b)] !== undefined);
 function weights(d){
   const c = validCrit(d), pts = {};
   c.forEach(x => pts[x.id] = 0);
@@ -211,11 +283,11 @@ function weights(d){
     if (v < 0) pts[a.id] += -v; else if (v > 0) pts[b.id] += v;
   });
   const tot = c.reduce((s,x) => s + pts[x.id] + 1, 0);
-  return c.map((x,i) => ({...x, i, pts:pts[x.id], w:(pts[x.id]+1)/tot}));
+  return c.map((x,i) => ({c:x, id:x.id, name:x.name, i, pts:pts[x.id], w:(pts[x.id]+1)/tot}));
 }
 function cycles(d){
   const c = validCrit(d), out = [];
-  const beats = (x,y) => { // x strictement plus important que y ?
+  const beats = (x,y) => {
     const k1 = d.duels[pkey(x,y)], k2 = d.duels[pkey(y,x)];
     if (k1 !== undefined) return k1 < 0;
     if (k2 !== undefined) return k2 > 0;
@@ -228,32 +300,150 @@ function cycles(d){
   }
   return out;
 }
-function notesDone(d){ return validCrit(d).every(c => validOpt(d).every(o => d.notes[c.id+'|'+o.id])); }
+
+/* ---------- Barèmes : de la valeur saisie à la note ---------- */
+function effLimit(q){
+  const O = q.obj, T = Math.abs(q.tol || 0);
+  if (q.limit != null) return q.limit;
+  const span = T > 0 ? T : Math.max(Math.abs(O) * .25, 1);
+  return q.dir === 'min' ? O + T + 2*span : q.dir === 'max' ? O - T - 2*span : T + 2*span;
+}
+// Renvoie {n: note sur 5 (+ bonus), st: ok | bonus | tol | out}
+function noteQn(q, x){
+  const O = q.obj, T = Math.abs(q.tol || 0), L = effLimit(q), b = q.bonusOn ? (q.bonus || 0) : 0;
+  if (q.dir === 'min'){
+    const g = O - T, h = O + T;
+    if (x < g) return {n:5 + b, st: b ? 'bonus' : 'ok'};
+    if (x <= h) return {n:5, st:'ok'};
+    const Lm = Math.max(L, h + 1e-9);
+    if (x >= Lm) return {n:0, st:'out'};
+    return {n:5 * (Lm - x) / (Lm - h), st:'tol'};
+  }
+  if (q.dir === 'max'){
+    const g = O + T, h = O - T;
+    if (x > g) return {n:5 + b, st: b ? 'bonus' : 'ok'};
+    if (x >= h) return {n:5, st:'ok'};
+    const Lm = Math.min(L, h - 1e-9);
+    if (x <= Lm) return {n:0, st:'out'};
+    return {n:5 * (x - Lm) / (h - Lm), st:'tol'};
+  }
+  const dev = Math.abs(x - O), D = Math.max(Math.abs(L), T + 1e-9);
+  if (dev <= T) return {n:5, st:'ok'};
+  if (dev >= D) return {n:0, st:'out'};
+  return {n:5 * (D - dev) / (D - T), st:'tol'};
+}
+function lvVals(ql){ return ql.levels.map(l => num(l.value) ?? 0); }
+function noteQl(ql, p){
+  const v = lvVals(ql); if (!v.length) return 0;
+  p = clamp(p, 0, v.length - 1);
+  const i = Math.floor(p), f = p - i;
+  return i >= v.length - 1 ? v[v.length-1] : v[i] + f * (v[i+1] - v[i]);
+}
+function critReady(c){
+  if (c.type === 'quali') return c.ql && c.ql.levels.length >= 2;
+  if (c.type === 'quanti') return c.qn && c.qn.obj != null;
+  return true;
+}
+// Note d'une entrée (valeur saisie). x permet d'injecter une valeur tirée au hasard.
+function noteOf(c, e, x){
+  if (!e || e.v == null || !isFinite(e.v)) return null;
+  const v = x ?? e.v;
+  if (c.type === 'quali') return {n: noteQl(c.ql, v), st:'ok'};
+  if (c.type === 'quanti') { const r = noteQn(c.qn, v); r.elim = c.qn.elim && r.st === 'out'; return r; }
+  return {n: clamp(v, 0, 5), st:'ok'};
+}
+function spreadOf(c, e){
+  if (c.type === 'quanti') return (e.u ?? c.qn.unc ?? 0) / 100;
+  return SPREAD[e.u || 0];
+}
+function tri(r, a, m, b){
+  if (b - a < 1e-12) return m;
+  const u = r(), f = (m - a) / (b - a);
+  return u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m));
+}
+function sampleV(c, e, r){
+  const s = spreadOf(c, e); if (!s) return e.v;
+  const x = e.v;
+  if (c.type === 'quanti'){
+    const q = c.qn, dl = Math.abs(x) * s;
+    let lo = x - dl, hi = x + dl;
+    if (q.bias !== 'sym' && q.dir !== 'cible'){
+      const worseUp = (q.dir === 'min') === (q.bias === 'pire');
+      if (worseUp) lo = x; else hi = x;
+    }
+    let v = tri(r, lo, x, hi);
+    if (q.minV != null) v = Math.max(q.minV, v);
+    if (q.maxV != null) v = Math.min(q.maxV, v);
+    return v;
+  }
+  const max = c.type === 'quali' ? c.ql.levels.length - 1 : 5;
+  return clamp(tri(r, x - s, x, x + s), 0, max);
+}
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const entry = (d, c, o) => d.notes[c.id + '|' + o.id];
+function notesDone(d){ return validCrit(d).every(c => critReady(c) && validOpt(d).every(o => noteOf(c, entry(d,c,o)))); }
+function notesLeft(d){ return validCrit(d).reduce((s,c) => s + validOpt(d).filter(o => !noteOf(c, entry(d,c,o))).length, 0); }
+
 function results(d){
   const W = weights(d), O = validOpt(d);
   const rows = O.map(o => {
-    const parts = W.map(c => c.w * (d.notes[c.id+'|'+o.id] || 0));
-    return {...o, parts, score: parts.reduce((a,b)=>a+b,0)};
-  }).sort((a,b) => b.score - a.score);
-  // Sensibilité : on fait varier un poids (les autres gardent leurs proportions) et on cherche le point de bascule le plus proche.
-  const win = rows[0], sens = [];
-  W.forEach((c, ci) => {
-    if (c.w >= 1) return;
-    const R = o => W.reduce((s,x,xi) => xi===ci ? s : s + x.w * (d.notes[x.id+'|'+o.id]||0), 0) / (1 - c.w);
-    let best = null;
-    rows.slice(1).forEach(o => {
-      const a = (d.notes[c.id+'|'+win.id]||0) - (d.notes[c.id+'|'+o.id]||0);
-      const b = R(win) - R(o);
-      if (Math.abs(b - a) < 1e-12) return;
-      const t = b / (b - a);
-      if (t < 0 || t > 1) return;
-      if (!best || Math.abs(t - c.w) < Math.abs(best.t - c.w)) best = {t, o};
+    const parts = [], why = [];
+    let elim = false;
+    W.forEach(w => {
+      const r = noteOf(w.c, entry(d, w.c, o)) || {n:0};
+      parts.push(w.w * r.n);
+      if (r.elim) { elim = true; why.push(w); }
     });
-    sens.push({c, best, dist: best ? Math.abs(best.t - c.w) : Infinity});
+    return {...o, parts, elim, why, score: parts.reduce((a,b)=>a+b,0)};
   });
-  sens.sort((x,y) => x.dist - y.dist);
-  return {rows, W, sens, tie: rows.length > 1 && Math.abs(rows[0].score - rows[1].score) < 1e-9};
+  const live = rows.filter(r => !r.elim).sort((a,b) => b.score - a.score);
+  const dead = rows.filter(r => r.elim).sort((a,b) => b.score - a.score);
+  // Simulation : on tire chaque valeur incertaine dans sa fourchette (loi triangulaire), NSIM fois.
+  let mc = null;
+  const unc = W.some(w => O.some(o => { const e = entry(d, w.c, o); return e && spreadOf(w.c, e) > 0; }));
+  if (unc){
+    const r = rng(20261129), wins = {}, sc = {};
+    O.forEach(o => { wins[o.id] = 0; sc[o.id] = []; });
+    let none = 0;
+    for (let s=0; s<NSIM; s++){
+      let best = null, bs = -Infinity;
+      O.forEach(o => {
+        let tot = 0, el = false;
+        W.forEach(w => { const e = entry(d, w.c, o); const n = noteOf(w.c, e, sampleV(w.c, e, r)); tot += w.w * n.n; if (n.elim) el = true; });
+        sc[o.id].push(tot);
+        if (!el && tot > bs) { bs = tot; best = o.id; }
+      });
+      if (best) wins[best]++; else none++;
+    }
+    const q = (arr, p) => { const a = [...arr].sort((x,y)=>x-y); return a[Math.floor(p * (a.length - 1))]; };
+    mc = {wins, none, lo:{}, hi:{}};
+    O.forEach(o => { mc.lo[o.id] = q(sc[o.id], .05); mc.hi[o.id] = q(sc[o.id], .95); });
+  }
+  // Sensibilité aux poids : un poids varie, les autres gardent leurs proportions.
+  const sens = [];
+  if (live.length > 1){
+    const win = live[0];
+    const nOf = (o, w) => (noteOf(w.c, entry(d, w.c, o)) || {n:0}).n;
+    W.forEach((c, ci) => {
+      if (c.w >= 1) return;
+      const R = o => W.reduce((s,x,xi) => xi===ci ? s : s + x.w * nOf(o, x), 0) / (1 - c.w);
+      let best = null;
+      live.slice(1).forEach(o => {
+        const a = nOf(win, c) - nOf(o, c), b = R(win) - R(o);
+        if (Math.abs(b - a) < 1e-12) return;
+        const t = b / (b - a);
+        if (t < 0 || t > 1) return;
+        if (!best || Math.abs(t - c.w) < Math.abs(best.t - c.w)) best = {t, o};
+      });
+      sens.push({c, best, dist: best ? Math.abs(best.t - c.w) : Infinity});
+    });
+    sens.sort((x,y) => x.dist - y.dist);
+  }
+  const tie = live.length > 1 && Math.abs(live[0].score - live[1].score) < 1e-9;
+  return {live, dead, W, sens, tie, mc};
 }
+
 function progress(d){
   if (validCrit(d).length < 2 || validOpt(d).length < 2) return 'setup';
   if (!duelsDone(d)) return 'duels';
@@ -261,8 +451,52 @@ function progress(d){
   return 'res';
 }
 function reachable(d, step){
-  const okSetup = validCrit(d).length >= 2 && validOpt(d).length >= 2;
-  return {setup:true, duels:okSetup, poids:okSetup && duelsDone(d), notes:okSetup && duelsDone(d), res:okSetup && duelsDone(d) && notesDone(d)}[step];
+  const a = validCrit(d).length >= 2 && validOpt(d).length >= 2, b = a && duelsDone(d);
+  return {setup:true, duels:a, poids:b, bareme:b, notes:b, res:b && notesDone(d) && validOpt(d).length > 0}[step];
+}
+
+/* ---------- Textes d'aide ---------- */
+function qnRule(c){
+  const q = c.qn; if (q.obj == null) return 'Renseigne au moins l\'objectif.';
+  const u = q.unit ? ' ' + esc(q.unit) : '', T = Math.abs(q.tol || 0), L = effLimit(q);
+  if (q.dir === 'cible') return `5/5 entre ${fn(q.obj - T)} et ${fn(q.obj + T)}${u}, puis la note baisse jusqu'à 0 à ±${fn(Math.abs(L))}${u} de l'objectif.${q.elim?' Au-delà, l\'option est éliminée.':''}`;
+  const lowBetter = q.dir === 'min';
+  const g = lowBetter ? q.obj - T : q.obj + T, h = lowBetter ? q.obj + T : q.obj - T;
+  const better = lowBetter ? 'sous' : 'au-dessus de', worse = lowBetter ? 'au-dessus de' : 'en dessous de';
+  return `5/5 entre ${fn(Math.min(g,h))} et ${fn(Math.max(g,h))}${u}${q.bonusOn && q.bonus ? `, ${fn(5 + q.bonus)}/5 ${better} ${fn(g)}${u} (bonus)` : ''}, puis la note baisse jusqu'à 0 ${worse} ${fn(L)}${u}.${q.elim?' Au-delà, l\'option est éliminée.':''}`;
+}
+function typeSummary(c){
+  if (c.type === 'quali') return `Qualitatif · ${c.ql.levels.length} niveaux · ${c.ql.mode === 'dur' ? 'sélection' : 'curseur'}`;
+  if (c.type === 'quanti') {
+    const q = c.qn, s = {min:'plus bas = mieux', max:'plus haut = mieux', cible:'viser l\'objectif'}[q.dir];
+    return q.obj == null ? 'Quantitatif · à compléter' : `Quantitatif · ${fn(q.obj)}${q.tol?' ± '+fn(Math.abs(q.tol)):''} ${esc(q.unit)} · ${s}`;
+  }
+  return 'Note directe de 0 à 5';
+}
+function curveSvg(c){
+  const q = c.qn; if (q.obj == null) return '';
+  const T = Math.abs(q.tol || 0), L = effLimit(q), b = q.bonusOn ? (q.bonus || 0) : 0;
+  let x0, x1;
+  if (q.dir === 'cible'){ const D = Math.max(Math.abs(L), T + 1e-9); x0 = q.obj - D * 1.3; x1 = q.obj + D * 1.3; }
+  else { const a = Math.min(q.obj - T, q.obj + T, L), z = Math.max(q.obj - T, q.obj + T, L), m = (z - a) * .2 || 1; x0 = a - m; x1 = z + m; }
+  if (q.minV != null) x0 = Math.max(x0, q.minV);
+  if (q.maxV != null) x1 = Math.min(x1, q.maxV);
+  if (!(x1 > x0)) return '';
+  const W = 320, H = 130, pl = 28, pr = 10, pt = 10, pb = 26, ymax = 5 + b;
+  const X = x => pl + (x - x0) / (x1 - x0) * (W - pl - pr), Y = n => pt + (1 - n / ymax) * (H - pt - pb);
+  const pts = [];
+  for (let i=0;i<=240;i++){ const x = x0 + (x1 - x0) * i / 240; pts.push(`${X(x).toFixed(1)},${Y(noteQn(q, x).n).toFixed(1)}`); }
+  const band = q.dir === 'cible' ? [q.obj - T, q.obj + T] : [q.obj - T, q.obj + T];
+  const ticks = [...new Set([x0, band[0], band[1], q.dir==='cible' ? null : L, x1].filter(v => v != null && v >= x0 && v <= x1).map(v => +v.toFixed(3)))];
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de notation">
+    <rect x="${X(Math.max(band[0],x0))}" y="${pt}" width="${Math.max(0, X(Math.min(band[1],x1)) - X(Math.max(band[0],x0)))}" height="${H-pt-pb}" fill="var(--accent-soft)"></rect>
+    <line x1="${pl}" y1="${H-pb}" x2="${W-pr}" y2="${H-pb}" stroke="var(--line)"></line>
+    <line x1="${pl}" y1="${Y(5)}" x2="${W-pr}" y2="${Y(5)}" stroke="var(--line)" stroke-dasharray="3 3"></line>
+    <text x="${pl-6}" y="${Y(5)+3}" text-anchor="end">5</text><text x="${pl-6}" y="${H-pb+3}" text-anchor="end">0</text>
+    ${b ? `<text x="${pl-6}" y="${Y(ymax)+8}" text-anchor="end">${fn(ymax)}</text>` : ''}
+    <polyline points="${pts.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"></polyline>
+    ${ticks.map((v,i)=>`<text x="${X(v)}" y="${H-8}" text-anchor="${i===0?'start':i===ticks.length-1?'end':'middle'}">${fn(v)}</text>`).join('')}
+  </svg>`;
 }
 
 /* ---------- Vues ---------- */
@@ -273,9 +507,9 @@ function render(){
   const top = `<header class="top">
     <div class="row"><button class="btn ghost" data-act="home" style="padding-left:0">‹ Mes décisions</button>
       ${d.example ? '<span class="tag" style="margin-left:auto">Exemple</span>' : ''}</div>
-    <nav class="steps" aria-label="Étapes">${STEPS.map(([k,lab],i)=>`<button class="step ${i<idx?'done':''} ${i===idx?'cur':''}" data-act="go" data-step="${k}" ${reachable(d,k)?'':'disabled'} ${i===idx?'aria-current="step"':''}><i></i>${lab}</button>`).join('')}</nav>
+    <nav class="steps" aria-label="Étapes">${STEPS.map(([k,l],i)=>`<button class="step ${i<idx?'done':''} ${i===idx?'cur':''}" data-act="go" data-step="${k}" ${reachable(d,k)?'':'disabled'} ${i===idx?'aria-current="step"':''}><i></i>${l}</button>`).join('')}</nav>
   </header>`;
-  const body = {setup:viewSetup, duels:viewDuels, poids:viewPoids, notes:viewNotes, res:viewRes}[ui.step](d);
+  const body = {setup:viewSetup, duels:viewDuels, poids:viewPoids, bareme:viewBareme, notes:viewNotes, res:viewRes}[ui.step](d);
   app.innerHTML = top + `<section class="stack" style="padding-top:8px">${body}</section>`;
   app.querySelectorAll('textarea.field').forEach(fit);
 }
@@ -286,7 +520,7 @@ function renderHome(){
   <section class="hero stack">
     <div class="eyebrow">Aide à la décision</div>
     <h1>Tri croisé de poche</h1>
-    <p class="muted">Compare tes critères deux par deux, l'appli en déduit leurs poids, puis note tes options : tu obtiens un classement et tu vois à quel point il tient.</p>
+    <p class="muted">Compare tes critères deux par deux pour obtenir leurs poids, définis comment chacun se note, saisis ce que tu sais de chaque option : l'outil calcule les notes, le classement et la fiabilité du résultat.</p>
     <button class="btn primary" data-act="new">+ Nouvelle décision</button>
   </section>
   <section class="stack" style="padding-top:20px">
@@ -298,9 +532,9 @@ function renderHome(){
 function cardDec(d){
   const st = progress(d);
   let status = '', bar = '';
-  if (st === 'res') { const r = results(d); status = r.tie ? 'Égalité en tête' : `Gagnant : <b>${esc(r.rows[0].name)}</b>`; }
+  if (st === 'res') { const r = results(d); status = !r.live.length ? 'Toutes les options sont éliminées' : r.tie ? 'Égalité en tête' : `Gagnant : <b>${esc(r.live[0].name)}</b>`; }
   else status = {setup:'À compléter', duels:'Duels en cours', notes:'Notes à saisir'}[st];
-  if (duelsDone(d) && validCrit(d).length >= 2) bar = `<div class="wbar">${weights(d).map(c=>`<span style="width:${c.w*100}%;background:${col(c.i)}" title="${esc(c.name)} ${pct(c.w)}"></span>`).join('')}</div>`;
+  if (duelsDone(d) && validCrit(d).length >= 2) bar = `<div class="wbar">${weights(d).map(c=>`<span style="width:${c.w*100}%;background:${col(c.i)}"></span>`).join('')}</div>`;
   const confirm = ui.del === d.id;
   return `<article class="card dec">
     <div class="row"><h3 class="grow">${esc(d.title || 'Sans titre')}</h3>${d.example?'<span class="tag">Exemple</span>':''}</div>
@@ -309,7 +543,7 @@ function cardDec(d){
     <div class="row">
       ${confirm
         ? `<span class="small grow">Supprimer définitivement ?</span><button class="btn" data-act="del-no">Annuler</button><button class="btn danger" data-act="del-yes" data-id="${d.id}">Supprimer</button>`
-        : `<button class="btn grow" data-act="open" data-id="${d.id}">Ouvrir</button><button class="btn ghost" data-act="del" data-id="${d.id}" aria-label="Supprimer">Supprimer</button>`}
+        : `<button class="btn grow" data-act="open" data-id="${d.id}">Ouvrir</button><button class="btn ghost" data-act="del" data-id="${d.id}">Supprimer</button>`}
     </div>
   </article>`;
 }
@@ -330,9 +564,9 @@ function duelInfo(d){
 }
 function viewSetup(d){
   return `
-  <div class="stack"><label class="eyebrow" for="f-title">Ta question</label>
+  <div class="stack-s"><label class="eyebrow" for="f-title">Ta question</label>
     <textarea class="field" rows="1" id="f-title" data-kind="t" placeholder="Ex. Quel appartement louer ?">${esc(d.title)}</textarea></div>
-  <div class="card stack"><div><h2>Critères</h2><p class="small muted">Au moins 2, sans limite. Ce qui compte pour toi dans ce choix.</p></div>${listEditor(d,'c')}
+  <div class="card stack"><div><h2>Critères</h2><p class="small muted">Au moins 2, sans limite. Ce qui compte pour toi dans ce choix. Tu définiras comment chacun se note à l'étape Barèmes.</p></div>${listEditor(d,'c')}
     <p class="small muted" id="duel-info">${duelInfo(d)}</p></div>
   <div class="card stack"><div><h2>Options</h2><p class="small muted">Au moins 2, sans limite. Les choix possibles.</p></div>${listEditor(d,'o')}</div>
   <button class="btn primary" id="cta-setup" data-act="go" data-step="duels" ${reachable(d,'duels')?'':'disabled'}>Comparer les critères →</button>`;
@@ -343,8 +577,7 @@ function viewDuels(d){
   ui.duel = Math.min(Math.max(ui.duel,0), P.length-1);
   const [a,b,ia,ib] = P[ui.duel];
   const v = d.duels[pkey(a,b)];
-  const sizes = [34,26,18,0,18,26,34];
-  const vals = [-3,-2,-1,0,1,2,3];
+  const sizes = [34,26,18,0,18,26,34], vals = [-3,-2,-1,0,1,2,3];
   const verdict = v === undefined ? '<span class="muted">Touche un point de la balance</span>'
     : v === 0 ? 'Autant l\'un que l\'autre' : `${esc((v<0?a:b).name)} compte ${INT[Math.abs(v)]}`;
   const aria = val => val===0 ? 'Autant' : `${(val<0?a:b).name} ${INT[Math.abs(val)]}`;
@@ -373,12 +606,11 @@ function viewPoids(d){
   const kOf = (x,y) => P.findIndex(([a,b]) => (a.id===x.id&&b.id===y.id)||(a.id===y.id&&b.id===x.id));
   const alert = cyc.length ? `<div class="alert"><p><b>Réponses contradictoires${cyc.length>3?` (${cyc.length} cas, voici les 3 premiers)`:''}</b></p>
     ${cyc.slice(0,3).map(([a,b,e])=>`<p class="small">Tu as dit ${esc(a.name)} &gt; ${esc(b.name)}, ${esc(b.name)} &gt; ${esc(e.name)}, mais ${esc(e.name)} &gt; ${esc(a.name)}.</p>
-      <div class="chips">${[[a,b],[b,e],[e,a]].map(([x,y])=>`<button class="chip" style="border-style:solid" data-act="fix" data-k="${kOf(x,y)}">Revoir ${esc(x.name)} / ${esc(y.name)}</button>`).join('')}</div>`).join('')}
+      <div class="chips">${[[a,b],[b,e],[e,a]].map(([x,y])=>`<button class="chip opt" data-act="fix" data-k="${kOf(x,y)}">Revoir ${esc(x.name)} / ${esc(y.name)}</button>`).join('')}</div>`).join('')}
     <p class="small muted">Ce n'est pas bloquant, mais un cycle veut souvent dire qu'un critère est mal défini.</p></div>` : '';
   const sorted = [...W].sort((x,y)=>y.w-x.w);
   const cell = (i,j) => {
-    if (i===j) return '<td class="x"></td>';
-    if (i>j) return '<td class="x"></td>';
+    if (i>=j) return '<td class="x"></td>';
     const v = d.duels[pkey(C[i],C[j])];
     return `<td>${v===undefined?'·':v===0?'=':(v<0?lab(i):lab(j))+Math.abs(v)}</td>`;
   };
@@ -387,7 +619,7 @@ function viewPoids(d){
   ${alert}
   <div class="card stack">${sorted.map(c=>`<div class="wrow">
       <span class="badge" style="background:${col(c.i)}">${lab(c.i)}</span>
-      <div style="min-width:0"><div class="row"><span class="grow" style="overflow-wrap:anywhere">${esc(c.name)}</span></div>
+      <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(c.name)}</span>
         <div class="wtrack"><span style="width:${c.w*100}%;background:${col(c.i)}"></span></div></div>
       <span class="mono" style="font-size:1.1rem">${pct(c.w)}</span></div>`).join('')}</div>
   <details class="card">
@@ -401,54 +633,188 @@ function viewPoids(d){
     <p class="small muted">Chaque case donne le critère gagnant et l'écart (1 = un peu, 2 = plus, 3 = beaucoup ; = pour autant). On ajoute 1 point à chaque critère avant de calculer les %, sinon celui qui ne gagne aucun duel tomberait à 0 %.</p>
     </div>
   </details>
+  <button class="btn primary" data-act="go" data-step="bareme">Définir les barèmes →</button>`;
+}
+
+function numField(c, p, label, ph=''){
+  const v = c.qn[p];
+  return `<div><label class="lab" for="q-${c.id}-${p}">${label}</label>
+    <input class="field num" id="q-${c.id}-${p}" inputmode="decimal" autocomplete="off" data-b="qn" data-c="${c.id}" data-p="${p}" value="${fn(v)}" placeholder="${esc(ph)}"></div>`;
+}
+function chipSet(act, c, cur, opts){
+  return `<div class="chips">${opts.map(([v,l])=>`<button class="chip opt ${cur===v?'on':''}" data-act="${act}" data-c="${c.id}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+}
+function checkBtn(c, p, label){
+  const on = !!c.qn[p];
+  return `<button class="check ${on?'on':''}" data-act="qtog" data-c="${c.id}" data-p="${p}" aria-pressed="${on}"><span class="box">${on?'✓':''}</span><span>${label}</span></button>`;
+}
+function baremeBody(c){
+  const types = chipSet('ctype', c, c.type, [['simple','Note directe'],['quali','Qualitatif'],['quanti','Quantitatif']]);
+  if (c.type === 'simple') return `${types}<p class="small muted">Tu donneras directement une note de 0 à 5 à chaque option.</p>`;
+  if (c.type === 'quali'){
+    const L = c.ql.levels;
+    return `${types}
+      <div class="stack-s"><p class="lab">Valeurs possibles, de la pire à la meilleure, et note associée (sur 5)</p>
+      ${L.map(l=>`<div class="lvl">
+        <textarea class="field" rows="1" data-b="lv" data-c="${c.id}" data-lv="${l.id}" data-f="label" aria-label="Libellé" placeholder="Ex. Correct">${esc(l.label)}</textarea>
+        <input class="field num" inputmode="decimal" data-b="lv" data-c="${c.id}" data-lv="${l.id}" data-f="value" aria-label="Note" value="${fn(l.value)}" placeholder="note">
+        <button class="icon-btn" data-act="lv-rm" data-c="${c.id}" data-lv="${l.id}" aria-label="Retirer ce niveau">×</button></div>`).join('')}
+      <button class="btn" data-act="lv-add" data-c="${c.id}">+ Ajouter une valeur</button>
+      ${L.length < 2 ? '<p class="small" style="color:var(--warn)">Il faut au moins 2 valeurs.</p>' : ''}</div>
+      <div class="stack-s"><p class="lab">Notation</p>
+      ${chipSet('qmode', c, c.ql.mode, [['dur','Dure : choisir une valeur'],['souple','Souple : curseur entre les valeurs']])}
+      <p class="small muted">${c.ql.mode==='souple' ? 'Le curseur peut s\'arrêter entre deux valeurs : la note est interpolée (à mi-chemin entre 0 et 0,5, ça donne 0,25).' : 'On choisit exactement une des valeurs.'}</p></div>`;
+  }
+  const q = c.qn;
+  const limLabel = q.dir === 'min' ? 'Note 0 au-dessus de' : q.dir === 'max' ? 'Note 0 en dessous de' : 'Note 0 au-delà d\'un écart de ±';
+  const autoL = q.obj != null ? fn(effLimit({...q, limit:null})) : '';
+  return `${types}
+    <div class="grid2">
+      <div><label class="lab" for="q-${c.id}-unit">Unité</label><input class="field" id="q-${c.id}-unit" data-b="qn" data-c="${c.id}" data-p="unit" value="${esc(q.unit)}" placeholder="Ex. g/km, €, kg"></div>
+      <div></div>
+    </div>
+    <div class="stack-s"><p class="lab">Sens</p>
+      ${chipSet('qdir', c, q.dir, [['min','Plus bas = mieux (inversé)'],['max','Plus haut = mieux'],['cible','Viser l\'objectif']])}</div>
+    <div class="grid2">
+      ${numField(c,'obj','Objectif','Ex. 120')}
+      ${numField(c,'tol','Tolérance ±','Ex. 20')}
+      ${numField(c,'limit',limLabel, autoL ? 'auto : ' + autoL : '')}
+      <div></div>
+      ${numField(c,'minV','Valeur min possible','aucune')}
+      ${numField(c,'maxV','Valeur max possible','aucune')}
+    </div>
+    <div class="stack-s"><p class="lab">Valeurs saisies</p>${chipSet('qdec', c, q.dec ? 'd' : 'e', [['d','Décimales'],['e','Entières']])}</div>
+    <div class="stack-s">
+      ${q.dir !== 'cible' ? checkBtn(c,'bonusOn','Point bonus si l\'option fait mieux que l\'objectif tolérancé') : ''}
+      ${q.dir !== 'cible' && q.bonusOn ? `<div class="grid2">${numField(c,'bonus','Bonus (points)','0,5')}<div></div></div>` : ''}
+      ${checkBtn(c,'elim','Éliminer l\'option si elle dépasse la limite (note 0)')}
+    </div>
+    <div class="curve stack-s" id="cv-${c.id}">${curveSvg(c)}<p class="rule">${qnRule(c)}</p></div>
+    <div class="stack-s"><p class="lab">Écart possible entre la fiche (papier) et la réalité</p>
+      <div class="grid2">${numField(c,'unc','Écart par défaut ± %','0')}<div></div></div>
+      ${chipSet('qbias', c, q.bias, [['sym','Dans les deux sens'],['pire','Plutôt pire en vrai'],['mieux','Plutôt mieux en vrai']])}
+      <p class="small muted">Sert à estimer le risque que le classement change une fois confronté à la réalité. Modifiable option par option à l'étape Notes.</p></div>`;
+}
+function viewBareme(d){
+  const W = weights(d);
+  return `
+  <div><h2>Barèmes</h2><p class="small muted">Pour chaque critère, définis comment il se note. Ensuite, tu saisiras juste ce que tu constates (une valeur, un niveau) et l'outil calculera la note.</p></div>
+  ${W.map(w => { const c = w.c, open = ui.open === c.id, ok = critReady(c); return `<div class="card stack">
+    <button class="bhead" data-act="bopen" data-c="${c.id}" aria-expanded="${open}">
+      <span class="badge" style="background:${col(w.i)}">${lab(w.i)}</span>
+      <span class="grow"><span style="display:block;font-weight:600;overflow-wrap:anywhere">${esc(c.name)}</span><span class="small muted">${typeSummary(c)}</span></span>
+      ${ok ? '' : '<span class="tag warn">À compléter</span>'}<span class="chev">›</span></button>
+    ${open ? baremeBody(c) : ''}</div>`; }).join('')}
   <button class="btn primary" data-act="go" data-step="notes">Noter les options →</button>`;
 }
 
+function pillHtml(c, e){
+  const r = noteOf(c, e);
+  if (!r) return '<span class="pill">à noter</span>';
+  const lbl = {ok:'', bonus:' · bonus', tol:' · hors tolérance', out: r.elim ? ' · éliminé' : ' · hors limite'}[r.st] || '';
+  const cls = r.st === 'bonus' ? 'ok' : r.st === 'ok' && c.type === 'quanti' ? 'ok' : r.st;
+  return `<span class="pill ${cls}">${fr(r.n, 2)}/5${lbl}</span>`;
+}
+function confRow(c, o, e){
+  const u = (e && e.u) || 0;
+  return `<div class="conf"><span>Fiabilité de l'info :</span>${CONF.map((l,i)=>`<button class="${u===i?'on':''}" data-act="conf" data-c="${c.id}" data-o="${o.id}" data-u="${i}" aria-pressed="${u===i}">${l}</button>`).join('')}</div>`;
+}
+function qlPos(c, p){
+  const L = c.ql.levels; const i = Math.floor(p), f = p - i;
+  if (f < .01 || i >= L.length - 1) return esc(L[Math.round(p)]?.label ?? '');
+  if (f > .99) return esc(L[i+1].label);
+  return `Entre ${esc(L[i].label)} et ${esc(L[i+1].label)}`;
+}
+function noteInput(d, c, o){
+  const e = entry(d, c, o), k = `${c.id}-${o.id}`;
+  const head = `<div class="row"><span class="small grow" style="overflow-wrap:anywhere">${esc(o.name)}</span><span id="nt-${k}">${pillHtml(c, e)}</span></div>`;
+  if (c.type === 'simple')
+    return `${head}<div class="seg" role="group" aria-label="${esc(c.name)}, ${esc(o.name)}">${[0,1,2,3,4,5].map(n=>`<button class="${e&&e.v===n?'on':''}" data-act="val" data-c="${c.id}" data-o="${o.id}" data-v="${n}" aria-pressed="${e&&e.v===n}">${n}</button>`).join('')}</div>${confRow(c,o,e)}`;
+  if (c.type === 'quali'){
+    const L = c.ql.levels;
+    if (c.ql.mode === 'dur')
+      return `${head}<div class="chips">${L.map((l,i)=>`<button class="chip opt ${e&&e.v===i?'on':''}" data-act="val" data-c="${c.id}" data-o="${o.id}" data-v="${i}" aria-pressed="${e&&e.v===i}">${esc(l.label)}</button>`).join('')}</div>${confRow(c,o,e)}`;
+    const v = e && e.v != null ? e.v : (L.length - 1) / 2;
+    return `${head}<input type="range" class="${e&&e.v!=null?'':'unset'}" min="0" max="${L.length-1}" step="0.01" value="${v}" data-b="ev" data-c="${c.id}" data-o="${o.id}" aria-label="${esc(c.name)}, ${esc(o.name)}">
+      <div class="ticks">${L.map(l=>`<span>${esc(l.label)}</span>`).join('')}</div>
+      <p class="small" id="pos-${k}">${e&&e.v!=null ? qlPos(c, e.v) : '<span class="muted">Déplace le curseur</span>'}</p>${confRow(c,o,e)}`;
+  }
+  const q = c.qn;
+  return `${head}<div class="qrow"><input class="field num" inputmode="${q.dec?'decimal':'numeric'}" autocomplete="off" data-b="ev" data-c="${c.id}" data-o="${o.id}" value="${fn(e && e.v)}" placeholder="Valeur mesurée ou annoncée" aria-label="${esc(c.name)}, ${esc(o.name)}"><span class="small muted">${esc(q.unit)}</span></div>
+    <p class="small" id="warn-${k}" style="color:var(--warn)">${rangeWarn(c, e)}</p>
+    <div class="unc"><span>Écart papier / réalité ±</span><input class="field num" inputmode="decimal" data-b="eu" data-c="${c.id}" data-o="${o.id}" value="${fn(e && e.u)}" placeholder="${fn(q.unc) || '0'}" aria-label="Écart en %"><span>%</span></div>`;
+}
+function rangeWarn(c, e){
+  if (!e || e.v == null) return '';
+  const q = c.qn;
+  if (q.minV != null && e.v < q.minV) return `En dessous du minimum possible (${fn(q.minV)}).`;
+  if (q.maxV != null && e.v > q.maxV) return `Au-dessus du maximum possible (${fn(q.maxV)}).`;
+  if (!q.dec && Math.round(e.v) !== e.v) return 'Ce critère attend une valeur entière.';
+  return '';
+}
 function viewNotes(d){
-  const W = weights(d), O = validOpt(d);
-  const left = W.reduce((s,c)=>s+O.filter(o=>!d.notes[c.id+'|'+o.id]).length,0);
+  const W = weights(d), O = validOpt(d), left = notesLeft(d), notReady = W.filter(w => !critReady(w.c));
   return `
-  <div><h2>Note chaque option</h2><p class="small muted">De 1 (mauvais) à 5 (excellent), critère par critère. Pour un critère comme le prix, 5 = le plus avantageux.</p></div>
-  ${W.map(c=>`<div class="card">
-    <div class="row" style="margin-bottom:4px"><span class="badge" style="background:${col(c.i)}">${lab(c.i)}</span><h3 class="grow">${esc(c.name)}</h3><span class="mono small muted">${pct(c.w)}</span></div>
-    ${O.map(o=>{const n=d.notes[c.id+'|'+o.id];return `<div class="nrow"><span class="small">${esc(o.name)}</span>
-      <div class="seg" role="group" aria-label="${esc(c.name)}, ${esc(o.name)}">${[1,2,3,4,5].map(k=>`<button class="${n===k?'on':''}" data-act="note" data-c="${c.id}" data-o="${o.id}" data-n="${k}" aria-pressed="${n===k}">${k}</button>`).join('')}</div></div>`}).join('')}
+  <div><h2>Saisis ce que tu sais</h2><p class="small muted">Pour chaque option, donne la valeur ou le niveau constaté : la note est calculée selon le barème. Indique aussi si l'info est fiable.</p></div>
+  ${notReady.length ? `<div class="alert"><p><b>Barème incomplet :</b> ${notReady.map(w=>esc(w.name)).join(', ')}.</p><div><button class="chip opt" data-act="go" data-step="bareme">Compléter les barèmes</button></div></div>` : ''}
+  ${W.filter(w => critReady(w.c)).map(w=>`<div class="card">
+    <div class="row" style="margin-bottom:2px"><span class="badge" style="background:${col(w.i)}">${lab(w.i)}</span><h3 class="grow">${esc(w.name)}</h3><span class="mono small muted">${pct(w.w)}</span></div>
+    <p class="small muted" style="margin-bottom:4px">${w.c.type==='quanti' ? qnRule(w.c) : typeSummary(w.c)}</p>
+    ${O.map(o=>`<div class="nrow">${noteInput(d, w.c, o)}</div>`).join('')}
   </div>`).join('')}
-  <button class="btn primary" data-act="go" data-step="res" ${left?'disabled':''}>${left?`Encore ${left} note${left>1?'s':''} à saisir`:'Voir le résultat →'}</button>`;
+  <button class="btn primary" id="cta-notes" data-act="go" data-step="res" ${reachable(d,'res')?'':'disabled'}>${left?`Encore ${left} note${left>1?'s':''} à saisir`:'Voir le résultat →'}</button>`;
 }
 
 function viewRes(d){
-  const {rows, W, sens, tie} = results(d);
-  const top = rows[0], second = rows[1];
-  const gap = (top.score - second.score);
-  const minDist = Math.min(...sens.map(s=>s.dist));
-  const rob = tie ? ['Égalité','warn'] : minDist < .05 ? ['Résultat fragile','warn'] : minDist < .15 ? ['Résultat moyennement solide',''] : ['Résultat solide',''];
+  const {live, dead, W, sens, tie, mc} = results(d);
+  const legend = `<div class="legend">${W.map(c=>`<span><i style="background:${col(c.i)}"></i>${esc(c.name)}</span>`).join('')}</div>`;
+  const rowHtml = (o, i, isDead) => `<div class="rank"><span class="pos">${isDead ? '×' : i+1}</span>
+      <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(o.name)}</span>
+        <div class="contrib">${o.parts.map((p,k)=>`<span style="width:${Math.min(p,5)/5*100}%;background:${col(W[k].i)}" title="${esc(W[k].name)}"></span>`).join('')}</div>
+        ${mc ? `<div class="range" aria-hidden="true"><i style="left:${clamp(mc.lo[o.id]/5,0,1)*100}%;width:${Math.max(1,(clamp(mc.hi[o.id]/5,0,1)-clamp(mc.lo[o.id]/5,0,1))*100)}%"></i></div>
+          <p class="small muted">En réalité : entre ${fr(mc.lo[o.id],2)} et ${fr(mc.hi[o.id],2)}${isDead?'':` · 1er dans ${pct(mc.wins[o.id]/NSIM)} des cas`}</p>` : ''}
+        ${isDead ? `<p class="small" style="color:var(--bad)">Éliminé : ${o.why.map(w=>esc(w.name)).join(', ')} au-delà de la limite.</p>` : ''}
+      </div>
+      <span class="mono">${fr(o.score,2)}</span></div>`;
+  if (!live.length) return `<div class="alert"><p><b>Toutes les options sont éliminées.</b></p><p class="small">Assouplis une limite éliminatoire dans les barèmes ou ajoute une option.</p></div>
+    <div class="card stack"><h3>Options éliminées</h3>${dead.map((o,i)=>rowHtml(o,i,true)).join('')}${legend}</div>`;
+  const top = live[0], second = live[1];
+  const pWin = mc ? mc.wins[top.id] / NSIM : null;
+  const minDist = sens.length ? Math.min(...sens.map(s=>s.dist)) : Infinity;
+  let rob;
+  if (tie) rob = ['Égalité','warn'];
+  else if (mc) rob = pWin < .5 ? ['Résultat fragile','bad'] : pWin < .75 ? ['Résultat moyennement sûr','warn'] : ['Résultat solide',''];
+  else rob = minDist < .05 ? ['Résultat fragile','warn'] : minDist < .15 ? ['Résultat moyennement solide',''] : ['Résultat solide',''];
   return `
   <div class="win">
     <span class="eyebrow" style="color:inherit;opacity:.8">${tie?'Égalité en tête':'Meilleur choix'}</span>
     <span class="big">${tie?esc(top.name)+' = '+esc(second.name):esc(top.name)}</span>
-    <span class="mono">${fr(top.score,2)} / 5${tie?'':` · ${fr(gap,2)} d'avance sur ${esc(second.name)}`}</span>
+    <span class="mono">${fr(top.score,2)} / 5${!tie && second ? ` · ${fr(top.score-second.score,2)} d'avance sur ${esc(second.name)}` : ''}</span>
+    ${mc ? `<span class="small">Reste 1er dans ${pct(pWin)} des ${NSIM} simulations qui tiennent compte des incertitudes.</span>` : ''}
   </div>
   <div class="row"><span class="tag ${rob[1]}">${rob[0]}</span></div>
   <div class="card stack">
     <h3>Classement</h3>
-    ${rows.map((o,i)=>`<div class="rank"><span class="pos">${i+1}</span>
-      <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(o.name)}</span>
-        <div class="contrib" aria-label="Contribution par critère">${o.parts.map((p,k)=>`<span style="width:${p/5*100}%;background:${col(W[k].i)}" title="${esc(W[k].name)}"></span>`).join('')}</div></div>
-      <span class="mono">${fr(o.score,2)}</span></div>`).join('')}
-    <div class="legend">${W.map(c=>`<span><i style="background:${col(c.i)}"></i>${esc(c.name)}</span>`).join('')}</div>
+    ${live.map((o,i)=>rowHtml(o,i,false)).join('')}
+    ${legend}
+    ${mc ? '' : '<p class="small muted">Aucune incertitude renseignée : indique la fiabilité des infos à l\'étape Notes pour mesurer le risque d\'erreur.</p>'}
   </div>
-  <div class="card stack">
-    <h3>Qu'est-ce qui ferait changer le résultat ?</h3>
+  ${dead.length ? `<div class="card stack"><h3>Options éliminées</h3>${dead.map((o,i)=>rowHtml(o,i,true)).join('')}</div>` : ''}
+  ${sens.length ? `<div class="card stack">
+    <h3>Et si mes poids étaient faux ?</h3>
     <ul class="sens">${sens.map(s=>s.best
       ? `<li>Si <b>${esc(s.c.name)}</b> pesait <span class="mono">${pct(s.best.t)}</span> au lieu de <span class="mono">${pct(s.c.w)}</span>, <b>${esc(s.best.o.name)}</b> passerait devant.</li>`
       : `<li><b>${esc(s.c.name)}</b> : quel que soit son poids, le gagnant reste le même.</li>`).join('')}</ul>
-    <p class="small muted">On fait varier un critère à la fois ; les autres gardent leurs proportions. Un basculement proche du poids actuel veut dire que la décision se joue sur ce critère.</p>
-  </div>
+  </div>` : ''}
   <details class="card"><summary>Comment c'est calculé</summary>
-    <p class="small muted" style="padding-top:8px">Score d'une option = somme, sur tous les critères, de (poids du critère × note de 1 à 5). Le score maximum est donc 5. Les poids viennent du tri croisé : points gagnés dans les duels, +1 par critère, ramenés en %.</p></details>
+    <div class="stack-s small muted" style="padding-top:8px">
+    <p><b>Poids</b> : points gagnés dans les duels du tri croisé, +1 par critère, ramenés en %.</p>
+    <p><b>Notes</b> (sur 5) : note directe ; ou note associée à la valeur choisie (qualitatif), interpolée si le curseur est entre deux valeurs ; ou, pour un critère quantitatif, 5/5 dans la tolérance, bonus éventuel au-delà de l'objectif tolérancé, puis baisse linéaire jusqu'à 0 à la limite.</p>
+    <p><b>Score</b> = somme des (poids × note).</p>
+    <p><b>Risque</b> : chaque info incertaine est tirée au hasard dans sa fourchette (plus de chances près de la valeur saisie), ${NSIM} fois. « Sûr » = aucune variation, « Moyen » = ±0,5 point ou ½ niveau, « Peu sûr » = ±1 point ou 1 niveau ; pour un critère quantitatif, l'écart papier/réalité en %. La barre grise montre où tombe le score dans 90 % des cas.</p>
+    </div></details>
   <div class="footer-actions">
-    <button class="btn" data-act="go" data-step="duels">Revoir les duels</button>
+    <button class="btn" data-act="go" data-step="bareme">Modifier les barèmes</button>
     <button class="btn" data-act="go" data-step="notes">Modifier les notes</button>
   </div>`;
 }
@@ -459,21 +825,23 @@ function nextOpen(d, from){
   for (let k=1;k<=P.length;k++){ const i=(from+k)%P.length; if (d.duels[pkey(P[i][0],P[i][1])]===undefined) return i; }
   return -1;
 }
+function clearEntries(d, cid){ Object.keys(d.notes).forEach(k => { if (k.startsWith(cid + '|')) delete d.notes[k]; }); }
+const setEntry = (d, cid, oid, patch) => { const k = cid + '|' + oid; d.notes[k] = {...(d.notes[k] || {}), ...patch}; };
+
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
-  const a = t.dataset.act, d = cur();
+  const a = t.dataset.act, d = cur(), c = d && t.dataset.c ? crit(d, t.dataset.c) : null;
   switch(a){
-    case 'home': ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null}; break;
+    case 'home': ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null}; break;
     case 'new': {
-      const nd = {id:uid(), title:'', criteria:[{id:uid(),name:''},{id:uid(),name:''}], options:[{id:uid(),name:''},{id:uid(),name:''}], duels:{}, notes:{}, updated:Date.now()};
+      const nd = {id:uid(), title:'', criteria:[newCrit(''),newCrit('')], options:[{id:uid(),name:''},{id:uid(),name:''}], duels:{}, notes:{}, updated:Date.now()};
       store.decisions.push(nd); save();
-      ui = {view:'dec', id:nd.id, step:'setup', duel:0, ret:null, del:null};
+      ui = {view:'dec', id:nd.id, step:'setup', duel:0, ret:null, del:null, open:null};
       render(); document.getElementById('f-title')?.focus(); window.scrollTo(0,0); return;
     }
     case 'open': {
-      const od = store.decisions.find(x=>x.id===t.dataset.id);
-      const p = progress(od);
-      ui = {view:'dec', id:od.id, step:p, duel:0, ret:null, del:null};
+      const od = store.decisions.find(x=>x.id===t.dataset.id), p = progress(od);
+      ui = {view:'dec', id:od.id, step:p, duel:0, ret:null, del:null, open:null};
       if (p==='duels') ui.duel = Math.max(0, nextOpen(od, -1));
       window.scrollTo(0,0); break;
     }
@@ -486,15 +854,15 @@ app.addEventListener('click', e => {
       window.scrollTo(0,0); break;
     }
     case 'add': {
-      const arr = t.dataset.kind==='c' ? d.criteria : d.options;
-      const id = uid(); arr.push({id, name:''}); touch(d); render();
-      document.getElementById('in-'+id)?.focus(); return;
+      const id = uid();
+      if (t.dataset.kind==='c') d.criteria.push({...newCrit(''), id}); else d.options.push({id, name:''});
+      touch(d); render(); document.getElementById('in-'+id)?.focus(); return;
     }
     case 'sugg': {
-      const empty = d.criteria.find(c=>!c.name.trim());
-      if (empty) empty.name = t.dataset.name; else d.criteria.push({id:uid(), name:t.dataset.name});
-      touch(d);
-    } break;
+      const empty = d.criteria.find(x=>!x.name.trim());
+      if (empty) empty.name = t.dataset.name; else d.criteria.push(newCrit(t.dataset.name));
+      touch(d); break;
+    }
     case 'rm': {
       const k = t.dataset.kind==='c' ? 'criteria' : 'options';
       d[k] = d[k].filter(x=>x.id!==t.dataset.id); touch(d); break;
@@ -506,8 +874,7 @@ app.addEventListener('click', e => {
         if (ui.view!=='dec' || ui.step!=='duels') return;
         if (ui.ret) { ui.step = ui.ret; ui.ret = null; render(); window.scrollTo(0,0); return; }
         const n = nextOpen(d, ui.duel);
-        if (n < 0) { ui.step = 'poids'; window.scrollTo(0,0); }
-        else ui.duel = n;
+        if (n < 0) { ui.step = 'poids'; window.scrollTo(0,0); } else ui.duel = n;
         render();
       }, 320);
       return;
@@ -516,28 +883,79 @@ app.addEventListener('click', e => {
     case 'next': ui.duel++; break;
     case 'jump': ui.duel = Number(t.dataset.k); break;
     case 'fix': ui.step='duels'; ui.duel=Number(t.dataset.k); ui.ret='poids'; window.scrollTo(0,0); break;
-    case 'note': d.notes[t.dataset.c+'|'+t.dataset.o] = Number(t.dataset.n); touch(d); break;
+    case 'bopen': ui.open = ui.open === c.id ? null : c.id; break;
+    case 'ctype': {
+      const nt = t.dataset.v; if (c.type === nt) break;
+      c.type = nt; if (nt==='quali' && !c.ql) c.ql = defQl(); if (nt==='quanti' && !c.qn) c.qn = defQn();
+      clearEntries(d, c.id); touch(d); break;
+    }
+    case 'lv-add': c.ql.levels.push({id:uid(), label:'', value:null}); touch(d); break;
+    case 'lv-rm': c.ql.levels = c.ql.levels.filter(l => l.id !== t.dataset.lv); touch(d); break;
+    case 'qmode': {
+      c.ql.mode = t.dataset.v;
+      if (c.ql.mode === 'dur') Object.keys(d.notes).forEach(k => { if (k.startsWith(c.id+'|') && d.notes[k].v != null) d.notes[k].v = Math.round(d.notes[k].v); });
+      touch(d); break;
+    }
+    case 'qdir': c.qn.dir = t.dataset.v; c.qn.limit = null; touch(d); break;
+    case 'qdec': c.qn.dec = t.dataset.v === 'd'; touch(d); break;
+    case 'qbias': c.qn.bias = t.dataset.v; touch(d); break;
+    case 'qtog': c.qn[t.dataset.p] = !c.qn[t.dataset.p]; touch(d); break;
+    case 'val': setEntry(d, c.id, t.dataset.o, {v:Number(t.dataset.v)}); touch(d); break;
+    case 'conf': setEntry(d, c.id, t.dataset.o, {u:Number(t.dataset.u)}); touch(d); break;
   }
   render();
 });
-app.addEventListener('input', e => {
-  const t = e.target, d = cur(); if (!d || !t.dataset.kind) return;
-  if (t.dataset.kind==='t') d.title = t.value;
-  else { const arr = t.dataset.kind==='c' ? d.criteria : d.options; const x = arr.find(z=>z.id===t.dataset.id); if (x) x.name = t.value; }
-  touch(d);
-  fit(t);
-  const info = document.getElementById('duel-info'); if (info) info.textContent = duelInfo(d);
-  const cta = document.getElementById('cta-setup'); if (cta) cta.disabled = !reachable(d,'duels');
+
+function refreshNotes(d){
+  const cta = document.getElementById('cta-notes'); if (!cta) return;
+  const left = notesLeft(d);
+  cta.disabled = !reachable(d, 'res');
+  cta.textContent = left ? `Encore ${left} note${left>1?'s':''} à saisir` : 'Voir le résultat →';
   document.querySelectorAll('.step').forEach(b => b.disabled = !reachable(d, b.dataset.step));
+}
+app.addEventListener('input', e => {
+  const t = e.target, d = cur(); if (!d) return;
+  if (t.dataset.kind){
+    if (t.dataset.kind==='t') d.title = t.value;
+    else { const arr = t.dataset.kind==='c' ? d.criteria : d.options; const x = arr.find(z=>z.id===t.dataset.id); if (x) x.name = t.value; }
+    touch(d); fit(t);
+    const info = document.getElementById('duel-info'); if (info) info.textContent = duelInfo(d);
+    const cta = document.getElementById('cta-setup'); if (cta) cta.disabled = !reachable(d,'duels');
+    document.querySelectorAll('.step').forEach(b => b.disabled = !reachable(d, b.dataset.step));
+    return;
+  }
+  const c = t.dataset.c ? crit(d, t.dataset.c) : null; if (!c) return;
+  const b = t.dataset.b;
+  if (b === 'qn'){
+    c.qn[t.dataset.p] = t.dataset.p === 'unit' ? t.value : num(t.value);
+    touch(d);
+    const cv = document.getElementById('cv-' + c.id); if (cv) cv.innerHTML = curveSvg(c) + `<p class="rule">${qnRule(c)}</p>`;
+    return;
+  }
+  if (b === 'lv'){
+    const l = c.ql.levels.find(x => x.id === t.dataset.lv); if (!l) return;
+    if (t.dataset.f === 'label') { l.label = t.value; fit(t); } else l.value = num(t.value);
+    touch(d); return;
+  }
+  const k = `${c.id}-${t.dataset.o}`;
+  if (b === 'ev'){
+    const v = t.type === 'range' ? Number(t.value) : num(t.value);
+    setEntry(d, c.id, t.dataset.o, {v});
+    if (t.type === 'range') { t.classList.remove('unset'); const p = document.getElementById('pos-'+k); if (p) p.innerHTML = qlPos(c, v); }
+    else { const w = document.getElementById('warn-'+k); if (w) w.textContent = rangeWarn(c, entry(d, c, {id:t.dataset.o})); }
+  }
+  if (b === 'eu') setEntry(d, c.id, t.dataset.o, {u: num(t.value)});
+  touch(d);
+  const nt = document.getElementById('nt-'+k); if (nt) nt.innerHTML = pillHtml(c, entry(d, c, {id:t.dataset.o}));
+  refreshNotes(d);
 });
 app.addEventListener('keydown', e => {
-  if (e.key==='Enter' && e.target.matches('textarea[data-kind]')) {
+  if (e.key==='Enter' && e.target.matches('textarea')) {
     e.preventDefault(); const nx = e.target.closest('.row')?.nextElementSibling?.querySelector('textarea'); if (nx) nx.focus(); else e.target.blur();
   }
 });
 render();
 })();
 </script>
-
 </body>
 </html>
