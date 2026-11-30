@@ -186,6 +186,22 @@ input[type=range].unset{opacity:.45}
 .footer-actions{display:flex;gap:8px;flex-wrap:wrap}
 .footer-actions .btn{flex:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* V3 : familles, menu, sauvegarde, express */
+select.field{appearance:auto;padding:8px 10px;min-height:40px;font-size:.9rem;color:var(--ink);background:var(--surface)}
+.menu{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.msg{background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.msg.err{background:var(--bad-soft)}
+.fam-head{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.fam-head .mono{font-size:1.1rem}
+.sub{font-size:.75rem;color:var(--muted)}
+.ctx{font-size:.8rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.hero-actions{display:flex;flex-direction:column;gap:8px}
+.xrow{display:flex;flex-direction:column;gap:8px;padding-block:10px;border-top:1px solid var(--line)}
+.xrow:first-of-type{border-top:0}
+.xbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.xbar .track{grid-column:1 / -1;height:10px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex}
+.xbar .track span{display:block;height:100%}
 </style>
 </head>
 <body>
@@ -194,11 +210,13 @@ input[type=range].unset{opacity:.45}
 <script>
 (function(){
 const KEY = 'tricroise.v1';
-const EXV = 2;
+const EXV = 3;
 const SUGG = ['Prix','Qualité','Temps gagné','Plaisir','Praticité','Risque','Durabilité','Esthétique'];
+const SUGGX = ['Envie','Fatigue','Budget','Météo','Compagnie','Demain matin'];
 const STEPS = [['setup','Critères'],['duels','Duels'],['poids','Poids'],['bareme','Barèmes'],['notes','Notes'],['res','Résultat']];
 const INT = {1:'un peu plus', 2:'plus', 3:'beaucoup plus'};
 const CONF = ['Sûr','Moyen','Peu sûr'];
+const IMP = [[1,'Faible'],[2,'Moyenne'],[3,'Forte']];
 const SPREAD = [0, .5, 1];          // incertitude en points (note directe) ou en niveaux (qualitatif)
 const NSIM = 3000;
 
@@ -212,92 +230,133 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lab = i => { let s = ''; i++; while (i > 0) { const r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = Math.floor((i - 1) / 26); } return s; };
 const col = i => i < 5 ? `var(--c${i+1})` : `hsl(${Math.round((i * 137.5 + 20) % 360)} 50% var(--cl))`;
 const fit = el => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+const famName = f => (f.name || '').trim() || 'Famille sans nom';
 
 /* ---------- Modèle ---------- */
 const defQl = () => ({mode:'souple', levels:[{id:uid(),label:'Mauvais',value:0},{id:uid(),label:'Moyen',value:2.5},{id:uid(),label:'Très bien',value:5}]});
 const defQn = () => ({unit:'', dir:'min', obj:null, tol:null, limit:null, dec:true, minV:0, maxV:null, bonusOn:false, bonus:0.5, elim:false, unc:0, bias:'sym'});
-const newCrit = name => ({id:uid(), name, type:'simple'});
+const newCrit = name => ({id:uid(), name, type:'simple', imp:2});
+const newDec = mode => ({id:uid(), mode, title:'', criteria: mode==='express' ? [newCrit(''),newCrit(''),newCrit('')] : [newCrit(''),newCrit('')],
+  options:[{id:uid(),name:''},{id:uid(),name:''}], families:[], famOn:false, duels:{}, notes:{}, updated:Date.now()});
 
 function example(){
   const lv = (pairs) => pairs.map(([label,value]) => ({id:uid(), label, value}));
   const c = [
-    {id:'ca', name:'Esthétique', type:'quali', ql:{mode:'souple', levels:lv([['Pas beau',0],['Un peu moche',0.5],['Ok',3],['Plutôt beau',4],['Très stylé',5]])}},
-    {id:'cb', name:'Émissions de CO₂', type:'quanti', qn:{...defQn(), unit:'g/km', dir:'min', obj:120, tol:20, limit:200, bonusOn:true, bonus:0.5, unc:15, bias:'pire'}},
-    {id:'cc', name:'Prix d\'achat', type:'quanti', qn:{...defQn(), unit:'€', dir:'min', obj:12000, tol:1500, limit:20000, dec:false, elim:true}},
-    {id:'cd', name:'Fiabilité', type:'quali', ql:{mode:'dur', levels:lv([['Mauvaise',0],['Moyenne',2],['Bonne',4],['Excellente',5]])}},
-    {id:'ce', name:'Confort', type:'simple'},
+    {id:'ca', name:'Esthétique', type:'quali', fam:'fu', ql:{mode:'souple', levels:lv([['Pas beau',0],['Un peu moche',0.5],['Ok',3],['Plutôt beau',4],['Très stylé',5]])}},
+    {id:'cb', name:'Émissions de CO₂', type:'quanti', fam:'fc', qn:{...defQn(), unit:'g/km', dir:'min', obj:120, tol:20, limit:200, bonusOn:true, bonus:0.5, unc:15, bias:'pire'}},
+    {id:'cc', name:'Prix d\'achat', type:'quanti', fam:'fc', qn:{...defQn(), unit:'€', dir:'min', obj:12000, tol:1500, limit:20000, dec:false, elim:true}},
+    {id:'cd', name:'Fiabilité', type:'quali', fam:'fc', ql:{mode:'dur', levels:lv([['Mauvaise',0],['Moyenne',2],['Bonne',4],['Excellente',5]])}},
+    {id:'ce', name:'Confort', type:'simple', fam:'fu'},
   ];
   const o = [['oa','Citadine essence'],['ob','Compacte hybride'],['oc','SUV diesel']].map(([id,name])=>({id,name}));
-  const duels = {'ca|cb':1,'ca|cc':2,'ca|cd':2,'ca|ce':0,'cb|cc':1,'cb|cd':1,'cb|ce':-1,'cc|cd':-1,'cc|ce':-2,'cd|ce':-2};
-  const vals = {
-    ca:[{v:2.5},{v:3,u:1},{v:3.6}],
-    cb:[{v:125},{v:95},{v:160}],
-    cc:[{v:9500},{v:14500},{v:13000}],
-    cd:[{v:2},{v:3},{v:1,u:1}],
-    ce:[{v:2},{v:4},{v:5,u:1}],
-  };
+  const duels = {'F:fc|fu':-2, 'ca|ce':0, 'cb|cc':1,'cb|cd':1,'cc|cd':-1};
+  const vals = {ca:[{v:2.5},{v:3,u:1},{v:3.6}], cb:[{v:125},{v:95},{v:160}], cc:[{v:9500},{v:14500},{v:13000}], cd:[{v:2},{v:3},{v:1,u:1}], ce:[{v:2},{v:4},{v:5,u:1}]};
   const notes = {};
   c.forEach(cr => o.forEach((op,i) => notes[cr.id+'|'+op.id] = vals[cr.id][i]));
-  return {id:'exemple', example:true, exv:EXV, title:'Quelle voiture d\'occasion ?', criteria:c, options:o, duels, notes, updated:Date.now()};
+  return {id:'exemple', mode:'full', example:true, exv:EXV, title:'Quelle voiture d\'occasion ?', criteria:c, options:o,
+    families:[{id:'fc',name:'Coût et fiabilité'},{id:'fu',name:'Agrément'}], famOn:true, duels, notes, updated:Date.now()-1000};
+}
+function exampleX(){
+  const c = [{id:'xa',name:'Envie',type:'simple',imp:3},{id:'xb',name:'Fatigue',type:'simple',imp:2},{id:'xc',name:'Budget',type:'simple',imp:1}];
+  const o = [{id:'xo',name:'Sortir'},{id:'xr',name:'Rester'}];
+  const notes = {'xa|xo':{v:4},'xa|xr':{v:2},'xb|xo':{v:1},'xb|xr':{v:5},'xc|xo':{v:2},'xc|xr':{v:5}};
+  return {id:'exemple-x', mode:'express', example:true, exv:EXV, title:'Je sors ce soir ?', criteria:c, options:o, families:[], famOn:false, duels:{}, notes, updated:Date.now()-2000};
 }
 function migrate(d){
-  d.criteria.forEach(c => { if (!c.type) c.type = 'simple'; });
-  Object.keys(d.notes || {}).forEach(k => { if (typeof d.notes[k] === 'number') d.notes[k] = {v:d.notes[k]}; });
-  d.notes = d.notes || {};
+  d.mode = d.mode === 'express' ? 'express' : 'full';
+  d.title = String(d.title ?? '');
+  d.criteria = (d.criteria || []).map(c => ({...c, name:String(c.name ?? ''), type:c.type || 'simple'}));
+  d.options = (d.options || []).map(o => ({...o, name:String(o.name ?? '')}));
+  d.families = Array.isArray(d.families) ? d.families : [];
+  d.famOn = !!d.famOn;
+  d.duels = d.duels && typeof d.duels === 'object' ? d.duels : {};
+  d.notes = d.notes && typeof d.notes === 'object' ? d.notes : {};
+  Object.keys(d.notes).forEach(k => { if (typeof d.notes[k] === 'number') d.notes[k] = {v:d.notes[k]}; });
+  d.updated = d.updated || Date.now();
   return d;
 }
 function load(){
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && Array.isArray(s.decisions)) {
-      s.decisions = s.decisions.map(d => (d.example && d.exv !== EXV) ? example() : migrate(d));
+      s.decisions = s.decisions.map(d => (d.example && d.id === 'exemple' && d.exv !== EXV) ? example() : migrate(d));
+      if (s.exSeen !== EXV) { if (!s.decisions.some(d => d.id === 'exemple-x')) s.decisions.push(exampleX()); s.exSeen = EXV; }
       return s;
     }
   } catch(e){}
-  return {decisions:[example()]};
+  return {decisions:[example(), exampleX()], exSeen:EXV};
 }
 let store = load();
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch(e){} }
 
-let ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null};
+let ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null, menu:false, msg:null};
 const app = document.getElementById('app');
 const cur = () => store.decisions.find(d => d.id === ui.id);
 const touch = d => { d.updated = Date.now(); save(); };
 const crit = (d, id) => d.criteria.find(c => c.id === id);
 
-/* ---------- Tri croisé ---------- */
+/* ---------- Tri croisé (avec familles optionnelles) ---------- */
 const validCrit = d => d.criteria.filter(c => c.name.trim());
 const validOpt = d => d.options.filter(o => o.name.trim());
-function pairs(d){
-  const c = validCrit(d), p = [];
-  for (let i=0;i<c.length;i++) for (let j=i+1;j<c.length;j++) p.push([c[i], c[j], i, j]);
-  return p;
+function groups(d){
+  if (!d.famOn) return null;
+  const C = validCrit(d);
+  const fams = d.families.filter(f => C.some(c => c.fam === f.id));
+  const rest = C.filter(c => !fams.some(f => f.id === c.fam));
+  const G = fams.map(f => ({id:f.id, name:famName(f), crit:C.filter(c => c.fam === f.id)}));
+  if (rest.length) G.push({id:'_autres', name:'Autres', crit:rest});
+  return G;
 }
-const pkey = (a,b) => a.id + '|' + b.id;
-const duelsDone = d => pairs(d).every(([a,b]) => d.duels[pkey(a,b)] !== undefined);
+const getC = d => (a,b) => d.duels[a.id + '|' + b.id];
+const getF = d => (a,b) => d.duels['F:' + a.id + '|' + b.id];
+function pairs(d){
+  const C = validCrit(d), idx = new Map(C.map((c,i) => [c.id,i])), P = [];
+  const add = (list, kind, fam) => {
+    for (let i=0;i<list.length;i++) for (let j=i+1;j<list.length;j++){
+      const a = list[i], b = list[j];
+      P.push(kind === 'f' ? {a, b, kind, key:'F:'+a.id+'|'+b.id, ia:i, ib:j}
+                          : {a, b, kind, fam, key:a.id+'|'+b.id, ia:idx.get(a.id), ib:idx.get(b.id)});
+    }
+  };
+  const G = groups(d);
+  if (!G) add(C, 'c', null); else { add(G, 'f', null); G.forEach(g => add(g.crit, 'c', g)); }
+  return P;
+}
+const duelsDone = d => pairs(d).every(p => d.duels[p.key] !== undefined);
+function tcW(items, get){
+  const pts = items.map(() => 0);
+  for (let i=0;i<items.length;i++) for (let j=i+1;j<items.length;j++){
+    const v = get(items[i], items[j]);
+    if (v < 0) pts[i] += -v; else if (v > 0) pts[j] += v;
+  }
+  const tot = pts.reduce((s,p) => s + p + 1, 0);
+  return items.map((x,i) => ({pts:pts[i], w:(pts[i] + 1) / tot}));
+}
 function weights(d){
-  const c = validCrit(d), pts = {};
-  c.forEach(x => pts[x.id] = 0);
-  pairs(d).forEach(([a,b]) => {
-    const v = d.duels[pkey(a,b)];
-    if (v < 0) pts[a.id] += -v; else if (v > 0) pts[b.id] += v;
+  if (d.mode === 'express') {
+    const C = d.criteria, tot = C.reduce((s,c) => s + (c.imp || 2), 0) || 1;
+    return C.map((c,i) => ({c, id:c.id, name:c.name.trim() || `Critère ${i+1}`, i, pts:0, w:(c.imp || 2) / tot}));
+  }
+  const C = validCrit(d), idx = new Map(C.map((c,i) => [c.id,i])), G = groups(d);
+  if (!G) { const t = tcW(C, getC(d)); return C.map((c,i) => ({c, id:c.id, name:c.name, i, pts:t[i].pts, w:t[i].w})); }
+  const tg = tcW(G, getF(d)), out = [];
+  G.forEach((g,gi) => {
+    const t = tcW(g.crit, getC(d));
+    g.crit.forEach((c,k) => out.push({c, id:c.id, name:c.name, i:idx.get(c.id), pts:t[k].pts, wl:t[k].w, w:tg[gi].w * t[k].w, fam:g, gi, fw:tg[gi].w}));
   });
-  const tot = c.reduce((s,x) => s + pts[x.id] + 1, 0);
-  return c.map((x,i) => ({c:x, id:x.id, name:x.name, i, pts:pts[x.id], w:(pts[x.id]+1)/tot}));
+  return out;
+}
+function tcCycles(items, get, out){
+  const beats = (i,j) => i < j ? get(items[i], items[j]) < 0 : get(items[j], items[i]) > 0;
+  for (let i=0;i<items.length;i++) for (let j=i+1;j<items.length;j++) for (let k=j+1;k<items.length;k++){
+    if (beats(i,j) && beats(j,k) && beats(k,i)) out.push([items[i], items[j], items[k]]);
+    else if (beats(i,k) && beats(k,j) && beats(j,i)) out.push([items[i], items[k], items[j]]);
+  }
 }
 function cycles(d){
-  const c = validCrit(d), out = [];
-  const beats = (x,y) => {
-    const k1 = d.duels[pkey(x,y)], k2 = d.duels[pkey(y,x)];
-    if (k1 !== undefined) return k1 < 0;
-    if (k2 !== undefined) return k2 > 0;
-    return false;
-  };
-  for (let i=0;i<c.length;i++) for (let j=i+1;j<c.length;j++) for (let k=j+1;k<c.length;k++){
-    const [a,b,e] = [c[i],c[j],c[k]];
-    if (beats(a,b) && beats(b,e) && beats(e,a)) out.push([a,b,e]);
-    else if (beats(a,e) && beats(e,b) && beats(b,a)) out.push([a,e,b]);
-  }
+  const out = [], G = groups(d);
+  if (!G) tcCycles(validCrit(d), getC(d), out);
+  else { tcCycles(G, getF(d), out); G.forEach(g => tcCycles(g.crit, getC(d), out)); }
   return out;
 }
 
@@ -332,7 +391,7 @@ function noteQn(q, x){
   if (dev >= D) return {n:0, st:'out'};
   return {n:5 * (D - dev) / (D - T), st:'tol'};
 }
-function lvVals(ql){ return ql.levels.map(l => num(l.value) ?? 0); }
+const lvVals = ql => ql.levels.map(l => num(l.value) ?? 0);
 function noteQl(ql, p){
   const v = lvVals(ql); if (!v.length) return 0;
   p = clamp(p, 0, v.length - 1);
@@ -344,7 +403,6 @@ function critReady(c){
   if (c.type === 'quanti') return c.qn && c.qn.obj != null;
   return true;
 }
-// Note d'une entrée (valeur saisie). x permet d'injecter une valeur tirée au hasard.
 function noteOf(c, e, x){
   if (!e || e.v == null || !isFinite(e.v)) return null;
   const v = x ?? e.v;
@@ -354,15 +412,14 @@ function noteOf(c, e, x){
 }
 function spreadOf(c, e){
   if (c.type === 'quanti') return (e.u ?? c.qn.unc ?? 0) / 100;
-  return SPREAD[e.u || 0];
+  return SPREAD[e.u || 0] || 0;
 }
 function tri(r, a, m, b){
   if (b - a < 1e-12) return m;
   const u = r(), f = (m - a) / (b - a);
   return u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m));
 }
-function sampleV(c, e, r){
-  const s = spreadOf(c, e); if (!s) return e.v;
+function sampleV(c, e, s, r){
   const x = e.v;
   if (c.type === 'quanti'){
     const q = c.qn, dl = Math.abs(x) * s;
@@ -382,55 +439,70 @@ function sampleV(c, e, r){
 function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const entry = (d, c, o) => d.notes[c.id + '|' + o.id];
-function notesDone(d){ return validCrit(d).every(c => critReady(c) && validOpt(d).every(o => noteOf(c, entry(d,c,o)))); }
-function notesLeft(d){ return validCrit(d).reduce((s,c) => s + validOpt(d).filter(o => !noteOf(c, entry(d,c,o))).length, 0); }
+const optsOf = d => d.mode === 'express' ? d.options.map((o,i) => ({...o, name:o.name.trim() || `Option ${i+1}`})) : validOpt(d);
+function notesLeft(d){
+  const C = d.mode === 'express' ? d.criteria : validCrit(d), O = d.mode === 'express' ? d.options : validOpt(d);
+  return C.reduce((s,c) => s + (critReady(c) ? O.filter(o => !noteOf(c, entry(d,c,o))).length : O.length), 0);
+}
+const notesDone = d => notesLeft(d) === 0;
 
-function results(d){
-  const W = weights(d), O = validOpt(d);
-  const rows = O.map(o => {
-    const parts = [], why = [];
-    let elim = false;
-    W.forEach(w => {
-      const r = noteOf(w.c, entry(d, w.c, o)) || {n:0};
-      parts.push(w.w * r.n);
-      if (r.elim) { elim = true; why.push(w); }
-    });
-    return {...o, parts, elim, why, score: parts.reduce((a,b)=>a+b,0)};
+// Cache : le calcul n'est refait que si les données changent.
+const cache = new Map();
+function results(d, withMC = true){
+  const key = JSON.stringify([d.mode, d.criteria, d.options, d.duels, d.notes, d.families, d.famOn]);
+  const ck = d.id + (withMC ? ':mc' : ':n'), hit = cache.get(ck);
+  if (hit && hit.key === key) return hit.r;
+  const r = computeResults(d, withMC);
+  cache.set(ck, {key, r});
+  return r;
+}
+function computeResults(d, withMC){
+  const W = weights(d), O = optsOf(d);
+  const M = O.map(o => W.map(w => {
+    const e = entry(d, w.c, o), r = noteOf(w.c, e) || {n:0};
+    return {c:w.c, e, w:w.w, n:r.n, el:!!r.elim, s: e && e.v != null ? spreadOf(w.c, e) : 0, vals: w.c.type === 'quali' ? lvVals(w.c.ql) : null};
+  }));
+  const rows = O.map((o,oi) => {
+    const parts = M[oi].map(m => m.w * m.n), why = W.filter((w,k) => M[oi][k].el);
+    return {...o, oi, parts, elim: why.length > 0, why, score: parts.reduce((a,b) => a+b, 0)};
   });
   const live = rows.filter(r => !r.elim).sort((a,b) => b.score - a.score);
   const dead = rows.filter(r => r.elim).sort((a,b) => b.score - a.score);
-  // Simulation : on tire chaque valeur incertaine dans sa fourchette (loi triangulaire), NSIM fois.
+  // Simulation : chaque valeur incertaine est tirée dans sa fourchette (loi triangulaire), NSIM fois.
   let mc = null;
-  const unc = W.some(w => O.some(o => { const e = entry(d, w.c, o); return e && spreadOf(w.c, e) > 0; }));
-  if (unc){
-    const r = rng(20261129), wins = {}, sc = {};
-    O.forEach(o => { wins[o.id] = 0; sc[o.id] = []; });
-    let none = 0;
+  if (withMC && M.some(row => row.some(m => m.s > 0))){
+    const r = rng(20261129), wins = O.map(() => 0), sc = O.map(() => new Float64Array(NSIM));
     for (let s=0; s<NSIM; s++){
-      let best = null, bs = -Infinity;
-      O.forEach(o => {
+      let best = -1, bs = -Infinity;
+      for (let oi=0; oi<O.length; oi++){
         let tot = 0, el = false;
-        W.forEach(w => { const e = entry(d, w.c, o); const n = noteOf(w.c, e, sampleV(w.c, e, r)); tot += w.w * n.n; if (n.elim) el = true; });
-        sc[o.id].push(tot);
-        if (!el && tot > bs) { bs = tot; best = o.id; }
-      });
-      if (best) wins[best]++; else none++;
+        for (const m of M[oi]){
+          if (m.s > 0){
+            const x = sampleV(m.c, m.e, m.s, r);
+            if (m.vals){ const i = Math.floor(x), f = x - i; tot += m.w * (i >= m.vals.length - 1 ? m.vals[m.vals.length-1] : m.vals[i] + f * (m.vals[i+1] - m.vals[i])); }
+            else if (m.c.type === 'quanti'){ const n = noteQn(m.c.qn, x); tot += m.w * n.n; if (m.c.qn.elim && n.st === 'out') el = true; }
+            else tot += m.w * x;
+          }
+          else { tot += m.w * m.n; if (m.el) el = true; }
+        }
+        sc[oi][s] = tot;
+        if (!el && tot > bs) { bs = tot; best = oi; }
+      }
+      if (best >= 0) wins[best]++;
     }
-    const q = (arr, p) => { const a = [...arr].sort((x,y)=>x-y); return a[Math.floor(p * (a.length - 1))]; };
-    mc = {wins, none, lo:{}, hi:{}};
-    O.forEach(o => { mc.lo[o.id] = q(sc[o.id], .05); mc.hi[o.id] = q(sc[o.id], .95); });
+    mc = {wins:{}, lo:{}, hi:{}};
+    O.forEach((o,oi) => { const a = sc[oi].sort(); mc.wins[o.id] = wins[oi]; mc.lo[o.id] = a[Math.floor(.05 * (NSIM-1))]; mc.hi[o.id] = a[Math.floor(.95 * (NSIM-1))]; });
   }
   // Sensibilité aux poids : un poids varie, les autres gardent leurs proportions.
   const sens = [];
   if (live.length > 1){
-    const win = live[0];
-    const nOf = (o, w) => (noteOf(w.c, entry(d, w.c, o)) || {n:0}).n;
+    const win = live[0], nOf = (o, k) => M[o.oi][k].n;
     W.forEach((c, ci) => {
       if (c.w >= 1) return;
-      const R = o => W.reduce((s,x,xi) => xi===ci ? s : s + x.w * nOf(o, x), 0) / (1 - c.w);
+      const R = o => W.reduce((s,x,xi) => xi===ci ? s : s + x.w * nOf(o, xi), 0) / (1 - c.w);
       let best = null;
       live.slice(1).forEach(o => {
-        const a = nOf(win, c) - nOf(o, c), b = R(win) - R(o);
+        const a = nOf(win, ci) - nOf(o, ci), b = R(win) - R(o);
         if (Math.abs(b - a) < 1e-12) return;
         const t = b / (b - a);
         if (t < 0 || t > 1) return;
@@ -445,6 +517,7 @@ function results(d){
 }
 
 function progress(d){
+  if (d.mode === 'express') return 'express';
   if (validCrit(d).length < 2 || validOpt(d).length < 2) return 'setup';
   if (!duelsDone(d)) return 'duels';
   if (!notesDone(d)) return 'notes';
@@ -452,7 +525,82 @@ function progress(d){
 }
 function reachable(d, step){
   const a = validCrit(d).length >= 2 && validOpt(d).length >= 2, b = a && duelsDone(d);
-  return {setup:true, duels:a, poids:b, bareme:b, notes:b, res:b && notesDone(d) && validOpt(d).length > 0}[step];
+  return {setup:true, duels:a, poids:b, bareme:b, notes:b, res:b && notesDone(d)}[step];
+}
+
+/* ---------- Export / import ---------- */
+const safeName = s => (s || 'decision').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50).toLowerCase() || 'decision';
+const today = () => new Date().toISOString().slice(0,10);
+function saveFile(name, text, mime){
+  const blob = new Blob([text], {type:mime});
+  try {
+    const file = new File([blob], name, {type:mime});
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]})) {
+      navigator.share({files:[file], title:name}).catch(() => {});
+      return;
+    }
+  } catch(e){}
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const packJSON = decs => JSON.stringify({app:'tri-croise', format:1, exported:new Date().toISOString(), decisions:decs}, null, 1);
+function importText(text){
+  let data;
+  try { data = JSON.parse(text); } catch(e) { return {err:'Ce fichier n\'est pas un export valide (JSON illisible).'}; }
+  const list = Array.isArray(data?.decisions) ? data.decisions : (data && Array.isArray(data.criteria) ? [data] : null);
+  if (!list) return {err:'Ce fichier ne contient aucune décision.'};
+  let n = 0;
+  list.forEach(raw => {
+    if (!raw || !Array.isArray(raw.criteria) || !Array.isArray(raw.options)) return;
+    const d = migrate(JSON.parse(JSON.stringify(raw)));
+    d.example = false;
+    if (!d.id || store.decisions.some(x => x.id === d.id)) { d.id = uid(); d.title = (d.title || 'Sans titre') + ' (importée)'; }
+    store.decisions.push(d); n++;
+  });
+  if (!n) return {err:'Aucune décision lisible dans ce fichier.'};
+  save();
+  return {ok:`${n} décision${n>1?'s':''} importée${n>1?'s':''}.`};
+}
+function qlPosText(c, p){
+  const L = c.ql.levels; const i = Math.floor(p), f = p - i;
+  if (f < .01 || i >= L.length - 1) return L[Math.round(p)]?.label ?? '';
+  if (f > .99) return L[i+1].label;
+  return `Entre ${L[i].label} et ${L[i+1].label}`;
+}
+function rawText(c, e){
+  if (!e || e.v == null) return '';
+  if (c.type === 'quali') return qlPosText(c, e.v);
+  if (c.type === 'quanti') return fn(e.v) + (c.qn.unit ? ' ' + c.qn.unit : '');
+  return fn(e.v);
+}
+function toCSV(d){
+  const q = v => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; };
+  const n = x => (x == null || !isFinite(x)) ? '' : String(+x.toFixed(4)).replace('.', ',');
+  const row = a => a.map(q).join(';');
+  const {live, dead, W, mc} = results(d, true);
+  const L = [row(['Décision', d.title]), row(['Exporté le', today()]), '',
+    row(['Critère','Famille','Type','Poids (%)']),
+    ...W.map(w => row([w.name, w.fam ? w.fam.name : '', typeSummary(w.c, true), n(w.w * 100)])), '',
+    row(['Option','Rang','Score /5','Éliminée', ...(mc ? ['1re dans (% des simulations)'] : []), ...W.flatMap(w => [w.name + ' (saisie)', w.name + ' (note /5)'])])];
+  [...live, ...dead].forEach((o,i) => {
+    const cells = W.flatMap(w => { const e = entry(d, w.c, o), r = noteOf(w.c, e); return [rawText(w.c, e), r ? n(r.n) : '']; });
+    L.push(row([o.name, o.elim ? '' : i+1, n(o.score), o.elim ? 'oui' : 'non', ...(mc ? [n(mc.wins[o.id] / NSIM * 100)] : []), ...cells]));
+  });
+  return '﻿' + L.join('\r\n');
+}
+function duplicate(d){
+  const c = migrate(JSON.parse(JSON.stringify(d)));
+  c.id = uid(); c.example = false; c.title = (d.title || 'Sans titre') + ' (copie)'; c.updated = Date.now();
+  store.decisions.push(c); save();
+  return c;
+}
+function toFull(d){
+  d.criteria.forEach((c,i) => { if (!c.name.trim()) c.name = `Critère ${i+1}`; c.type = c.type || 'simple'; });
+  d.options.forEach((o,i) => { if (!o.name.trim()) o.name = `Option ${i+1}`; });
+  const C = d.criteria;
+  for (let i=0;i<C.length;i++) for (let j=i+1;j<C.length;j++) d.duels[C[i].id+'|'+C[j].id] = (C[j].imp || 2) - (C[i].imp || 2);
+  d.mode = 'full'; d.example = false;
 }
 
 /* ---------- Textes d'aide ---------- */
@@ -465,11 +613,12 @@ function qnRule(c){
   const better = lowBetter ? 'sous' : 'au-dessus de', worse = lowBetter ? 'au-dessus de' : 'en dessous de';
   return `5/5 entre ${fn(Math.min(g,h))} et ${fn(Math.max(g,h))}${u}${q.bonusOn && q.bonus ? `, ${fn(5 + q.bonus)}/5 ${better} ${fn(g)}${u} (bonus)` : ''}, puis la note baisse jusqu'à 0 ${worse} ${fn(L)}${u}.${q.elim?' Au-delà, l\'option est éliminée.':''}`;
 }
-function typeSummary(c){
+function typeSummary(c, plain){
+  const e = plain ? (s => s) : esc;
   if (c.type === 'quali') return `Qualitatif · ${c.ql.levels.length} niveaux · ${c.ql.mode === 'dur' ? 'sélection' : 'curseur'}`;
   if (c.type === 'quanti') {
     const q = c.qn, s = {min:'plus bas = mieux', max:'plus haut = mieux', cible:'viser l\'objectif'}[q.dir];
-    return q.obj == null ? 'Quantitatif · à compléter' : `Quantitatif · ${fn(q.obj)}${q.tol?' ± '+fn(Math.abs(q.tol)):''} ${esc(q.unit)} · ${s}`;
+    return q.obj == null ? 'Quantitatif · à compléter' : `Quantitatif · ${fn(q.obj)}${q.tol?' ± '+fn(Math.abs(q.tol)):''} ${e(q.unit)} · ${s}`;
   }
   return 'Note directe de 0 à 5';
 }
@@ -486,7 +635,7 @@ function curveSvg(c){
   const X = x => pl + (x - x0) / (x1 - x0) * (W - pl - pr), Y = n => pt + (1 - n / ymax) * (H - pt - pb);
   const pts = [];
   for (let i=0;i<=240;i++){ const x = x0 + (x1 - x0) * i / 240; pts.push(`${X(x).toFixed(1)},${Y(noteQn(q, x).n).toFixed(1)}`); }
-  const band = q.dir === 'cible' ? [q.obj - T, q.obj + T] : [q.obj - T, q.obj + T];
+  const band = [q.obj - T, q.obj + T];
   const ticks = [...new Set([x0, band[0], band[1], q.dir==='cible' ? null : L, x1].filter(v => v != null && v >= x0 && v <= x1).map(v => +v.toFixed(3)))];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de notation">
     <rect x="${X(Math.max(band[0],x0))}" y="${pt}" width="${Math.max(0, X(Math.min(band[1],x1)) - X(Math.max(band[0],x0)))}" height="${H-pt-pb}" fill="var(--accent-soft)"></rect>
@@ -501,16 +650,27 @@ function curveSvg(c){
 
 /* ---------- Vues ---------- */
 function render(){
-  if (ui.view === 'home') return renderHome();
-  const d = cur(); if (!d) { ui.view='home'; return renderHome(); }
-  const idx = STEPS.findIndex(s => s[0]===ui.step);
-  const top = `<header class="top">
-    <div class="row"><button class="btn ghost" data-act="home" style="padding-left:0">‹ Mes décisions</button>
-      ${d.example ? '<span class="tag" style="margin-left:auto">Exemple</span>' : ''}</div>
-    <nav class="steps" aria-label="Étapes">${STEPS.map(([k,l],i)=>`<button class="step ${i<idx?'done':''} ${i===idx?'cur':''}" data-act="go" data-step="${k}" ${reachable(d,k)?'':'disabled'} ${i===idx?'aria-current="step"':''}><i></i>${l}</button>`).join('')}</nav>
-  </header>`;
-  const body = {setup:viewSetup, duels:viewDuels, poids:viewPoids, bareme:viewBareme, notes:viewNotes, res:viewRes}[ui.step](d);
-  app.innerHTML = top + `<section class="stack" style="padding-top:8px">${body}</section>`;
+  if (ui.view === 'home') { renderHome(); return; }
+  const d = cur(); if (!d) { ui.view='home'; renderHome(); return; }
+  const menu = ui.menu ? `<div class="menu">
+      <button class="chip opt" data-act="exp1">Exporter cette décision (fichier)</button>
+      ${d.mode==='full' && reachable(d,'res') || d.mode==='express' && notesDone(d) ? '<button class="chip opt" data-act="csv">Exporter en tableau (CSV)</button>' : ''}
+      <button class="chip opt" data-act="dup">Dupliquer</button></div>` : '';
+  if (d.mode === 'express'){
+    app.innerHTML = `<header class="top"><div class="row"><button class="btn ghost" data-act="home" style="padding-left:0">‹ Mes décisions</button>
+      <span class="tag" style="margin-left:auto">Express</span>${d.example ? '<span class="tag">Exemple</span>' : ''}<button class="btn ghost" data-act="menu" aria-expanded="${ui.menu}">Plus</button></div>${menu}</header>
+      <section class="stack" style="padding-top:8px">${viewExpress(d)}</section>`;
+  } else {
+    const idx = STEPS.findIndex(s => s[0]===ui.step);
+    const top = `<header class="top">
+      <div class="row"><button class="btn ghost" data-act="home" style="padding-left:0">‹ Mes décisions</button>
+        ${d.example ? '<span class="tag" style="margin-left:auto">Exemple</span>' : '<span style="margin-left:auto"></span>'}<button class="btn ghost" data-act="menu" aria-expanded="${ui.menu}">Plus</button></div>
+      ${menu}
+      <nav class="steps" aria-label="Étapes">${STEPS.map(([k,l],i)=>`<button class="step ${i<idx?'done':''} ${i===idx?'cur':''}" data-act="go" data-step="${k}" ${reachable(d,k)?'':'disabled'} ${i===idx?'aria-current="step"':''}><i></i>${l}</button>`).join('')}</nav>
+    </header>`;
+    const body = {setup:viewSetup, duels:viewDuels, poids:viewPoids, bareme:viewBareme, notes:viewNotes, res:viewRes}[ui.step](d);
+    app.innerHTML = top + `<section class="stack" style="padding-top:8px">${body}</section>`;
+  }
   app.querySelectorAll('textarea.field').forEach(fit);
 }
 
@@ -521,24 +681,38 @@ function renderHome(){
     <div class="eyebrow">Aide à la décision</div>
     <h1>Tri croisé de poche</h1>
     <p class="muted">Compare tes critères deux par deux pour obtenir leurs poids, définis comment chacun se note, saisis ce que tu sais de chaque option : l'outil calcule les notes, le classement et la fiabilité du résultat.</p>
-    <button class="btn primary" data-act="new">+ Nouvelle décision</button>
+    <div class="hero-actions">
+      <button class="btn primary" data-act="new">+ Décision complète</button>
+      <button class="btn" data-act="newx">+ Décision express (une page, 1 minute)</button>
+    </div>
   </section>
   <section class="stack" style="padding-top:20px">
     <h2>Mes décisions</h2>
+    ${ui.msg ? `<p class="msg ${ui.msg.err?'err':''}" role="status">${esc(ui.msg.text)}</p>` : ''}
     ${ds.length ? `<div class="list">${ds.map(cardDec).join('')}</div>` : '<p class="muted">Aucune décision pour l\'instant.</p>'}
-    <p class="muted small">Tes décisions restent enregistrées dans ce navigateur, sur cet appareil uniquement.</p>
+  </section>
+  <section class="card stack" style="margin-top:20px">
+    <div><h3>Sauvegarde</h3><p class="small muted">Tes décisions sont enregistrées dans ce navigateur, sur cet appareil uniquement. Exporte-les régulièrement pour ne rien perdre ou pour les passer sur un autre appareil.</p></div>
+    <div class="footer-actions">
+      <button class="btn" data-act="expall" ${ds.length?'':'disabled'}>Tout exporter</button>
+      <button class="btn" data-act="imp">Importer un fichier</button>
+    </div>
+    <input type="file" id="imp-file" accept=".json,application/json" hidden>
   </section>`;
 }
 function cardDec(d){
-  const st = progress(d);
   let status = '', bar = '';
-  if (st === 'res') { const r = results(d); status = !r.live.length ? 'Toutes les options sont éliminées' : r.tie ? 'Égalité en tête' : `Gagnant : <b>${esc(r.live[0].name)}</b>`; }
-  else status = {setup:'À compléter', duels:'Duels en cours', notes:'Notes à saisir'}[st];
-  if (duelsDone(d) && validCrit(d).length >= 2) bar = `<div class="wbar">${weights(d).map(c=>`<span style="width:${c.w*100}%;background:${col(c.i)}"></span>`).join('')}</div>`;
+  const st = progress(d);
+  if (st === 'express' || st === 'res'){
+    if (notesDone(d) && optsOf(d).length >= 2 && weights(d).length){ const r = results(d, false); status = !r.live.length ? 'Toutes les options sont éliminées' : r.tie ? 'Égalité en tête' : `Gagnant : <b>${esc(r.live[0].name)}</b>`; }
+    else status = 'Notes à saisir';
+  } else status = {setup:'À compléter', duels:'Duels en cours', notes:'Notes à saisir'}[st];
+  if (d.mode === 'express' || (duelsDone(d) && validCrit(d).length >= 2)) bar = `<div class="wbar">${weights(d).map(c=>`<span style="width:${c.w*100}%;background:${col(c.i)}"></span>`).join('')}</div>`;
+  const nC = d.mode === 'express' ? d.criteria.length : validCrit(d).length, nO = d.mode === 'express' ? d.options.length : validOpt(d).length;
   const confirm = ui.del === d.id;
   return `<article class="card dec">
-    <div class="row"><h3 class="grow">${esc(d.title || 'Sans titre')}</h3>${d.example?'<span class="tag">Exemple</span>':''}</div>
-    <p class="small muted">${status} · ${validCrit(d).length} critères · ${validOpt(d).length} options</p>
+    <div class="row"><h3 class="grow">${esc(d.title || 'Sans titre')}</h3>${d.mode==='express'?'<span class="tag">Express</span>':''}${d.example?'<span class="tag">Exemple</span>':''}</div>
+    <p class="small muted">${status} · ${nC} critères · ${nO} options</p>
     ${bar}
     <div class="row">
       ${confirm
@@ -548,46 +722,77 @@ function cardDec(d){
   </article>`;
 }
 
-function listEditor(d, kind){
+function famSelect(d, c){
+  return `<select class="field" data-kind="cf" data-id="${c.id}" aria-label="Famille de ${esc(c.name || 'ce critère')}">
+    ${d.families.map(f=>`<option value="${f.id}" data-f="${f.id}" ${c.fam===f.id?'selected':''}>${esc(famName(f))}</option>`).join('')}
+    <option value="" ${!d.families.some(f=>f.id===c.fam)?'selected':''}>Autres (sans famille)</option></select>`;
+}
+function listEditor(d, kind, ph){
   const arr = kind==='c' ? d.criteria : d.options;
   const rows = arr.map((x,i) => `<div class="row" style="align-items:flex-start">
     ${kind==='c' ? `<span class="badge" style="background:${col(i)};margin-top:8px">${lab(i)}</span>` : `<span class="badge mono" style="background:var(--muted);margin-top:8px">${i+1}</span>`}
-    <textarea class="field" rows="1" id="in-${x.id}" data-kind="${kind}" data-id="${x.id}" placeholder="${kind==='c'?'Ex. Prix':'Ex. Option '+(i+1)}" autocomplete="off">${esc(x.name)}</textarea>
+    <div class="grow stack-s">
+      <textarea class="field" rows="1" id="in-${x.id}" data-kind="${kind}" data-id="${x.id}" placeholder="${esc(ph ? ph(i) : kind==='c'?'Ex. Prix':'Ex. Option '+(i+1))}" autocomplete="off">${esc(x.name)}</textarea>
+      ${kind==='c' && d.famOn ? famSelect(d, x) : ''}
+    </div>
     <button class="icon-btn" data-act="rm" data-kind="${kind}" data-id="${x.id}" aria-label="Retirer">×</button></div>`).join('');
-  const sugg = kind==='c'
-    ? `<div class="chips">${SUGG.filter(s => !arr.some(c => c.name.trim().toLowerCase()===s.toLowerCase())).slice(0,6).map(s=>`<button class="chip" data-act="sugg" data-name="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>` : '';
-  return `${rows}<button class="btn" data-act="add" data-kind="${kind}">+ Ajouter ${kind==='c'?'un critère':'une option'}</button>${sugg}`;
+  return `${rows}<button class="btn" data-act="add" data-kind="${kind}">+ Ajouter ${kind==='c'?'un critère':'une option'}</button>`;
 }
+const suggChips = (d, list) => `<div class="chips">${list.filter(s => !d.criteria.some(c => c.name.trim().toLowerCase()===s.toLowerCase())).slice(0,6).map(s=>`<button class="chip" data-act="sugg" data-name="${esc(s)}">+ ${esc(s)}</button>`).join('')}</div>`;
 function duelInfo(d){
-  const n = validCrit(d).length, k = n*(n-1)/2;
-  return n < 2 ? 'Il faut au moins 2 critères.' : `${n} critères = ${k} duel${k>1?'s':''} à faire${k > 28 ? ', ce qui fait beaucoup : regroupe les critères proches si possible' : ''}.`;
+  const n = validCrit(d).length, k = pairs(d).length, full = n*(n-1)/2;
+  if (n < 2) return 'Il faut au moins 2 critères.';
+  let s = `${n} critères = ${k} duel${k>1?'s':''} à faire`;
+  if (d.famOn && k < full) s += ` (au lieu de ${full} sans familles)`;
+  s += '.';
+  if (!d.famOn && full > 28) s += ' C\'est beaucoup : regroupe les critères en familles pour en faire moins.';
+  return s;
+}
+function checkAct(act, on, label, extra=''){
+  return `<button class="check ${on?'on':''}" data-act="${act}" ${extra} aria-pressed="${on}"><span class="box">${on?'✓':''}</span><span>${label}</span></button>`;
 }
 function viewSetup(d){
   return `
   <div class="stack-s"><label class="eyebrow" for="f-title">Ta question</label>
-    <textarea class="field" rows="1" id="f-title" data-kind="t" placeholder="Ex. Quel appartement louer ?">${esc(d.title)}</textarea></div>
-  <div class="card stack"><div><h2>Critères</h2><p class="small muted">Au moins 2, sans limite. Ce qui compte pour toi dans ce choix. Tu définiras comment chacun se note à l'étape Barèmes.</p></div>${listEditor(d,'c')}
+    <textarea class="field" rows="1" id="f-title" data-kind="t" placeholder="Ex. Quelle imprimante 3D acheter ?">${esc(d.title)}</textarea></div>
+  <div class="card stack">
+    <div><h2>Critères</h2><p class="small muted">Au moins 2, sans limite. Ce qui compte pour toi dans ce choix. Tu définiras comment chacun se note à l'étape Barèmes.</p></div>
+    ${checkAct('famtog', d.famOn, 'Regrouper les critères en familles <span class="sub">(conseillé au-delà de 8 critères : beaucoup moins de duels)</span>')}
+    ${d.famOn ? `<div class="stack-s" style="padding:12px;border:1px dashed var(--line);border-radius:12px">
+      <p class="lab">Familles</p>
+      ${d.families.map((f,i)=>`<div class="row" style="align-items:flex-start"><span class="badge" style="background:var(--muted);margin-top:8px">F${i+1}</span>
+        <textarea class="field" rows="1" id="in-${f.id}" data-kind="f" data-id="${f.id}" placeholder="Ex. Qualité d'impression">${esc(f.name)}</textarea>
+        <button class="icon-btn" data-act="rmf" data-id="${f.id}" aria-label="Retirer la famille">×</button></div>`).join('')}
+      <button class="btn" data-act="addf">+ Ajouter une famille</button>
+      <p class="small muted">On compare d'abord les familles entre elles, puis les critères à l'intérieur de chaque famille. Poids d'un critère = poids de sa famille × son poids dans la famille.</p>
+    </div>` : ''}
+    ${listEditor(d,'c')}
+    ${suggChips(d, SUGG)}
     <p class="small muted" id="duel-info">${duelInfo(d)}</p></div>
   <div class="card stack"><div><h2>Options</h2><p class="small muted">Au moins 2, sans limite. Les choix possibles.</p></div>${listEditor(d,'o')}</div>
   <button class="btn primary" id="cta-setup" data-act="go" data-step="duels" ${reachable(d,'duels')?'':'disabled'}>Comparer les critères →</button>`;
 }
 
+const badgeOf = (kind, i) => kind === 'f' ? `<span class="badge" style="background:var(--muted)">F${i+1}</span>` : `<span class="badge" style="background:${col(i)}">${lab(i)}</span>`;
 function viewDuels(d){
   const P = pairs(d);
   ui.duel = Math.min(Math.max(ui.duel,0), P.length-1);
-  const [a,b,ia,ib] = P[ui.duel];
-  const v = d.duels[pkey(a,b)];
+  const p = P[ui.duel], {a, b, kind} = p;
+  const v = d.duels[p.key];
   const sizes = [34,26,18,0,18,26,34], vals = [-3,-2,-1,0,1,2,3];
   const verdict = v === undefined ? '<span class="muted">Touche un point de la balance</span>'
     : v === 0 ? 'Autant l\'un que l\'autre' : `${esc((v<0?a:b).name)} compte ${INT[Math.abs(v)]}`;
   const aria = val => val===0 ? 'Autant' : `${(val<0?a:b).name} ${INT[Math.abs(val)]}`;
+  const ctx = kind === 'f' ? 'Entre familles' : p.fam ? `Dans la famille « ${esc(p.fam.name)} »` : '';
+  const dotLab = q => q.kind === 'f' ? `F${q.ia+1}F${q.ib+1}` : lab(q.ia) + lab(q.ib);
   return `
-  <div><h2>Qu'est-ce qui compte le plus ?</h2><p class="small muted mono">Duel ${ui.duel+1} / ${P.length}</p></div>
+  <div><h2>${kind==='f' ? 'Quelle famille compte le plus ?' : 'Qu\'est-ce qui compte le plus ?'}</h2><p class="small muted mono">Duel ${ui.duel+1} / ${P.length}</p></div>
   <div class="card duel-card">
+    ${ctx ? `<p class="ctx">${ctx}</p>` : ''}
     <div class="vs">
-      <div class="side"><span class="badge" style="background:${col(ia)}">${lab(ia)}</span><span class="name${a.name.length>30?' long':''}">${esc(a.name)}</span></div>
+      <div class="side">${badgeOf(kind, p.ia)}<span class="name${a.name.length>30?' long':''}">${esc(a.name)}</span></div>
       <span class="mid">ou</span>
-      <div class="side r"><span class="badge" style="background:${col(ib)}">${lab(ib)}</span><span class="name${b.name.length>30?' long':''}">${esc(b.name)}</span></div>
+      <div class="side r">${badgeOf(kind, p.ib)}<span class="name${b.name.length>30?' long':''}">${esc(b.name)}</span></div>
     </div>
     <div class="balance" role="group" aria-label="Importance relative">
       ${vals.map((val,i)=>`<button class="bal ${val===0?'eq':''} ${v===val?'on':''}" data-act="pick" data-v="${val}" aria-label="${esc(aria(val))}" aria-pressed="${v===val}"><span style="--s:${sizes[i]}px"></span></button>`).join('')}
@@ -596,41 +801,57 @@ function viewDuels(d){
     <p class="verdict">${verdict}</p>
   </div>
   <div class="row"><button class="icon-btn" data-act="prev" ${ui.duel===0?'disabled':''} aria-label="Duel précédent">‹</button>
-    <div class="dots grow">${P.map(([x,y,i,j],k)=>`<button class="dot ${d.duels[pkey(x,y)]!==undefined?'ok':''} ${k===ui.duel?'cur':''}" data-act="jump" data-k="${k}" aria-label="Duel ${lab(i)} contre ${lab(j)}">${lab(i)}${lab(j)}</button>`).join('')}</div>
+    <div class="dots grow">${P.map((q,k)=>`<button class="dot ${d.duels[q.key]!==undefined?'ok':''} ${k===ui.duel?'cur':''}" data-act="jump" data-k="${k}" aria-label="Duel ${dotLab(q)}">${dotLab(q)}</button>`).join('')}</div>
     <button class="icon-btn" data-act="next" ${ui.duel===P.length-1?'disabled':''} aria-label="Duel suivant">›</button></div>
   ${duelsDone(d) ? `<button class="btn primary" data-act="go" data-step="poids">Voir les poids →</button>` : ''}`;
 }
 
+function matrixHtml(items, labelOf, get){
+  const t = tcW(items, get);
+  const cell = (i,j) => {
+    if (i>=j) return '<td class="x"></td>';
+    const v = get(items[i], items[j]);
+    return `<td>${v===undefined?'·':v===0?'=':(v<0?labelOf(i):labelOf(j))+Math.abs(v)}</td>`;
+  };
+  return `<div class="scroll"><table class="mx">
+      <thead><tr><th></th>${items.map((_,j)=>`<th>${labelOf(j)}</th>`).join('')}<th>Pts</th><th>+1</th><th>%</th></tr></thead>
+      <tbody>${items.map((c,i)=>`<tr><th>${labelOf(i)}</th>${items.map((_,j)=>cell(i,j)).join('')}<td class="tot">${t[i].pts}</td><td class="tot">${t[i].pts+1}</td><td class="tot">${pct(t[i].w)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <dl class="mx-legend">${items.map((c,i)=>`<dt>${labelOf(i)}</dt><dd>${esc(c.name)}</dd>`).join('')}</dl>`;
+}
 function viewPoids(d){
-  const W = weights(d), C = validCrit(d), cyc = cycles(d), P = pairs(d);
-  const kOf = (x,y) => P.findIndex(([a,b]) => (a.id===x.id&&b.id===y.id)||(a.id===y.id&&b.id===x.id));
+  const W = weights(d), C = validCrit(d), cyc = cycles(d), P = pairs(d), G = groups(d);
+  const kOf = (x,y) => P.findIndex(p => (p.a.id===x.id&&p.b.id===y.id)||(p.a.id===y.id&&p.b.id===x.id));
   const alert = cyc.length ? `<div class="alert"><p><b>Réponses contradictoires${cyc.length>3?` (${cyc.length} cas, voici les 3 premiers)`:''}</b></p>
     ${cyc.slice(0,3).map(([a,b,e])=>`<p class="small">Tu as dit ${esc(a.name)} &gt; ${esc(b.name)}, ${esc(b.name)} &gt; ${esc(e.name)}, mais ${esc(e.name)} &gt; ${esc(a.name)}.</p>
       <div class="chips">${[[a,b],[b,e],[e,a]].map(([x,y])=>`<button class="chip opt" data-act="fix" data-k="${kOf(x,y)}">Revoir ${esc(x.name)} / ${esc(y.name)}</button>`).join('')}</div>`).join('')}
     <p class="small muted">Ce n'est pas bloquant, mais un cycle veut souvent dire qu'un critère est mal défini.</p></div>` : '';
-  const sorted = [...W].sort((x,y)=>y.w-x.w);
-  const cell = (i,j) => {
-    if (i>=j) return '<td class="x"></td>';
-    const v = d.duels[pkey(C[i],C[j])];
-    return `<td>${v===undefined?'·':v===0?'=':(v<0?lab(i):lab(j))+Math.abs(v)}</td>`;
-  };
+  const wrow = (c, sub) => `<div class="wrow">
+      <span class="badge" style="background:${col(c.i)}">${lab(c.i)}</span>
+      <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(c.name)}</span>${sub ? ` <span class="sub">${sub}</span>` : ''}
+        <div class="wtrack"><span style="width:${c.w*100}%;background:${col(c.i)}"></span></div></div>
+      <span class="mono" style="font-size:1.1rem">${pct(c.w)}</span></div>`;
+  let list, mats;
+  if (!G){
+    list = `<div class="card stack">${[...W].sort((x,y)=>y.w-x.w).map(c => wrow(c)).join('')}</div>`;
+    mats = matrixHtml(C, i => lab(i), getC(d));
+  } else {
+    const fw = tcW(G, getF(d));
+    list = G.map((g,gi) => ({g, gi, w:fw[gi].w})).sort((x,y)=>y.w-x.w).map(({g,gi,w}) => `<div class="card stack">
+      <div class="fam-head"><h3>${badgeOf('f', gi)} ${esc(g.name)}</h3><span class="mono">${pct(w)}</span></div>
+      ${W.filter(c => c.gi === gi).sort((x,y)=>y.w-x.w).map(c => wrow(c, g.crit.length > 1 ? `${pct(c.wl)} de la famille` : '')).join('')}</div>`).join('');
+    const idx = new Map(C.map((c,i)=>[c.id,i]));
+    mats = `<p class="lab">Familles</p>${matrixHtml(G, i => 'F'+(i+1), getF(d))}
+      ${G.filter(g => g.crit.length > 1).map(g => `<p class="lab">${esc(g.name)}</p>${matrixHtml(g.crit, i => lab(idx.get(g.crit[i].id)), getC(d))}`).join('')}`;
+  }
   return `
   <div><h2>Poids des critères</h2><p class="small muted">Déduits de tes ${P.length} duel${P.length>1?'s':''}.</p></div>
   ${alert}
-  <div class="card stack">${sorted.map(c=>`<div class="wrow">
-      <span class="badge" style="background:${col(c.i)}">${lab(c.i)}</span>
-      <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(c.name)}</span>
-        <div class="wtrack"><span style="width:${c.w*100}%;background:${col(c.i)}"></span></div></div>
-      <span class="mono" style="font-size:1.1rem">${pct(c.w)}</span></div>`).join('')}</div>
+  ${list}
   <details class="card">
-    <summary>Matrice du tri croisé</summary>
-    <div class="stack" style="padding-top:12px">
-    <div class="scroll"><table class="mx">
-      <thead><tr><th></th>${C.map((_,j)=>`<th>${lab(j)}</th>`).join('')}<th>Pts</th><th>+1</th><th>%</th></tr></thead>
-      <tbody>${C.map((c,i)=>`<tr><th>${lab(i)}</th>${C.map((_,j)=>cell(i,j)).join('')}<td class="tot">${W[i].pts}</td><td class="tot">${W[i].pts+1}</td><td class="tot">${pct(W[i].w)}</td></tr>`).join('')}</tbody>
-    </table></div>
-    <dl class="mx-legend">${C.map((c,i)=>`<dt>${lab(i)}</dt><dd>${esc(c.name)}</dd>`).join('')}</dl>
-    <p class="small muted">Chaque case donne le critère gagnant et l'écart (1 = un peu, 2 = plus, 3 = beaucoup ; = pour autant). On ajoute 1 point à chaque critère avant de calculer les %, sinon celui qui ne gagne aucun duel tomberait à 0 %.</p>
+    <summary>Matrice${G?'s':''} du tri croisé</summary>
+    <div class="stack" style="padding-top:12px">${mats}
+    <p class="small muted">Chaque case donne le gagnant et l'écart (1 = un peu, 2 = plus, 3 = beaucoup ; = pour autant). On ajoute 1 point à chacun avant de calculer les %, sinon celui qui ne gagne aucun duel tomberait à 0 %.</p>
     </div>
   </details>
   <button class="btn primary" data-act="go" data-step="bareme">Définir les barèmes →</button>`;
@@ -644,10 +865,7 @@ function numField(c, p, label, ph=''){
 function chipSet(act, c, cur, opts){
   return `<div class="chips">${opts.map(([v,l])=>`<button class="chip opt ${cur===v?'on':''}" data-act="${act}" data-c="${c.id}" data-v="${v}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
 }
-function checkBtn(c, p, label){
-  const on = !!c.qn[p];
-  return `<button class="check ${on?'on':''}" data-act="qtog" data-c="${c.id}" data-p="${p}" aria-pressed="${on}"><span class="box">${on?'✓':''}</span><span>${label}</span></button>`;
-}
+const checkBtn = (c, p, label) => checkAct('qtog', !!c.qn[p], label, `data-c="${c.id}" data-p="${p}"`);
 function baremeBody(c){
   const types = chipSet('ctype', c, c.type, [['simple','Note directe'],['quali','Qualitatif'],['quanti','Quantitatif']]);
   if (c.type === 'simple') return `${types}<p class="small muted">Tu donneras directement une note de 0 à 5 à chaque option.</p>`;
@@ -697,9 +915,12 @@ function baremeBody(c){
 }
 function viewBareme(d){
   const W = weights(d);
+  let lastFam = null;
   return `
   <div><h2>Barèmes</h2><p class="small muted">Pour chaque critère, définis comment il se note. Ensuite, tu saisiras juste ce que tu constates (une valeur, un niveau) et l'outil calculera la note.</p></div>
-  ${W.map(w => { const c = w.c, open = ui.open === c.id, ok = critReady(c); return `<div class="card stack">
+  ${W.map(w => { const c = w.c, open = ui.open === c.id, ok = critReady(c);
+    const head = w.fam && w.fam !== lastFam ? `<p class="lab" style="margin:6px 0 -6px">${esc(w.fam.name)}</p>` : ''; lastFam = w.fam;
+    return `${head}<div class="card stack">
     <button class="bhead" data-act="bopen" data-c="${c.id}" aria-expanded="${open}">
       <span class="badge" style="background:${col(w.i)}">${lab(w.i)}</span>
       <span class="grow"><span style="display:block;font-weight:600;overflow-wrap:anywhere">${esc(c.name)}</span><span class="small muted">${typeSummary(c)}</span></span>
@@ -719,17 +940,12 @@ function confRow(c, o, e){
   const u = (e && e.u) || 0;
   return `<div class="conf"><span>Fiabilité de l'info :</span>${CONF.map((l,i)=>`<button class="${u===i?'on':''}" data-act="conf" data-c="${c.id}" data-o="${o.id}" data-u="${i}" aria-pressed="${u===i}">${l}</button>`).join('')}</div>`;
 }
-function qlPos(c, p){
-  const L = c.ql.levels; const i = Math.floor(p), f = p - i;
-  if (f < .01 || i >= L.length - 1) return esc(L[Math.round(p)]?.label ?? '');
-  if (f > .99) return esc(L[i+1].label);
-  return `Entre ${esc(L[i].label)} et ${esc(L[i+1].label)}`;
-}
+const qlPos = (c, p) => esc(qlPosText(c, p));
+const segHtml = (c, o, e) => `<div class="seg" role="group" aria-label="${esc(c.name)}, ${esc(o.name)}">${[0,1,2,3,4,5].map(n=>`<button class="${e&&e.v===n?'on':''}" data-act="val" data-c="${c.id}" data-o="${o.id}" data-v="${n}" aria-pressed="${e&&e.v===n}">${n}</button>`).join('')}</div>`;
 function noteInput(d, c, o){
   const e = entry(d, c, o), k = `${c.id}-${o.id}`;
   const head = `<div class="row"><span class="small grow" style="overflow-wrap:anywhere">${esc(o.name)}</span><span id="nt-${k}">${pillHtml(c, e)}</span></div>`;
-  if (c.type === 'simple')
-    return `${head}<div class="seg" role="group" aria-label="${esc(c.name)}, ${esc(o.name)}">${[0,1,2,3,4,5].map(n=>`<button class="${e&&e.v===n?'on':''}" data-act="val" data-c="${c.id}" data-o="${o.id}" data-v="${n}" aria-pressed="${e&&e.v===n}">${n}</button>`).join('')}</div>${confRow(c,o,e)}`;
+  if (c.type === 'simple') return `${head}${segHtml(c, o, e)}${confRow(c,o,e)}`;
   if (c.type === 'quali'){
     const L = c.ql.levels;
     if (c.ql.mode === 'dur')
@@ -759,14 +975,14 @@ function viewNotes(d){
   ${notReady.length ? `<div class="alert"><p><b>Barème incomplet :</b> ${notReady.map(w=>esc(w.name)).join(', ')}.</p><div><button class="chip opt" data-act="go" data-step="bareme">Compléter les barèmes</button></div></div>` : ''}
   ${W.filter(w => critReady(w.c)).map(w=>`<div class="card">
     <div class="row" style="margin-bottom:2px"><span class="badge" style="background:${col(w.i)}">${lab(w.i)}</span><h3 class="grow">${esc(w.name)}</h3><span class="mono small muted">${pct(w.w)}</span></div>
-    <p class="small muted" style="margin-bottom:4px">${w.c.type==='quanti' ? qnRule(w.c) : typeSummary(w.c)}</p>
+    <p class="small muted" style="margin-bottom:4px">${w.fam ? esc(w.fam.name) + ' · ' : ''}${w.c.type==='quanti' ? qnRule(w.c) : typeSummary(w.c)}</p>
     ${O.map(o=>`<div class="nrow">${noteInput(d, w.c, o)}</div>`).join('')}
   </div>`).join('')}
   <button class="btn primary" id="cta-notes" data-act="go" data-step="res" ${reachable(d,'res')?'':'disabled'}>${left?`Encore ${left} note${left>1?'s':''} à saisir`:'Voir le résultat →'}</button>`;
 }
 
 function viewRes(d){
-  const {live, dead, W, sens, tie, mc} = results(d);
+  const {live, dead, W, sens, tie, mc} = results(d, true);
   const legend = `<div class="legend">${W.map(c=>`<span><i style="background:${col(c.i)}"></i>${esc(c.name)}</span>`).join('')}</div>`;
   const rowHtml = (o, i, isDead) => `<div class="rank"><span class="pos">${isDead ? '×' : i+1}</span>
       <div style="min-width:0"><span style="overflow-wrap:anywhere">${esc(o.name)}</span>
@@ -776,8 +992,16 @@ function viewRes(d){
         ${isDead ? `<p class="small" style="color:var(--bad)">Éliminé : ${o.why.map(w=>esc(w.name)).join(', ')} au-delà de la limite.</p>` : ''}
       </div>
       <span class="mono">${fr(o.score,2)}</span></div>`;
+  const actions = `<div class="footer-actions">
+    <button class="btn" data-act="go" data-step="bareme">Modifier les barèmes</button>
+    <button class="btn" data-act="go" data-step="notes">Modifier les notes</button>
+  </div>
+  <div class="footer-actions">
+    <button class="btn" data-act="csv">Exporter en tableau (CSV)</button>
+    <button class="btn" data-act="exp1">Exporter (fichier)</button>
+  </div>`;
   if (!live.length) return `<div class="alert"><p><b>Toutes les options sont éliminées.</b></p><p class="small">Assouplis une limite éliminatoire dans les barèmes ou ajoute une option.</p></div>
-    <div class="card stack"><h3>Options éliminées</h3>${dead.map((o,i)=>rowHtml(o,i,true)).join('')}${legend}</div>`;
+    <div class="card stack"><h3>Options éliminées</h3>${dead.map((o,i)=>rowHtml(o,i,true)).join('')}${legend}</div>${actions}`;
   const top = live[0], second = live[1];
   const pWin = mc ? mc.wins[top.id] / NSIM : null;
   const minDist = sens.length ? Math.min(...sens.map(s=>s.dist)) : Infinity;
@@ -802,54 +1026,93 @@ function viewRes(d){
   ${dead.length ? `<div class="card stack"><h3>Options éliminées</h3>${dead.map((o,i)=>rowHtml(o,i,true)).join('')}</div>` : ''}
   ${sens.length ? `<div class="card stack">
     <h3>Et si mes poids étaient faux ?</h3>
-    <ul class="sens">${sens.map(s=>s.best
+    <ul class="sens">${sens.slice(0,8).map(s=>s.best
       ? `<li>Si <b>${esc(s.c.name)}</b> pesait <span class="mono">${pct(s.best.t)}</span> au lieu de <span class="mono">${pct(s.c.w)}</span>, <b>${esc(s.best.o.name)}</b> passerait devant.</li>`
       : `<li><b>${esc(s.c.name)}</b> : quel que soit son poids, le gagnant reste le même.</li>`).join('')}</ul>
+    ${sens.length > 8 ? `<p class="small muted">Les ${sens.length - 8} autres critères font moins bouger le résultat.</p>` : ''}
   </div>` : ''}
   <details class="card"><summary>Comment c'est calculé</summary>
     <div class="stack-s small muted" style="padding-top:8px">
-    <p><b>Poids</b> : points gagnés dans les duels du tri croisé, +1 par critère, ramenés en %.</p>
+    <p><b>Poids</b> : points gagnés dans les duels du tri croisé, +1 par critère, ramenés en %. Avec des familles : poids de la famille × poids du critère dans sa famille.</p>
     <p><b>Notes</b> (sur 5) : note directe ; ou note associée à la valeur choisie (qualitatif), interpolée si le curseur est entre deux valeurs ; ou, pour un critère quantitatif, 5/5 dans la tolérance, bonus éventuel au-delà de l'objectif tolérancé, puis baisse linéaire jusqu'à 0 à la limite.</p>
     <p><b>Score</b> = somme des (poids × note).</p>
     <p><b>Risque</b> : chaque info incertaine est tirée au hasard dans sa fourchette (plus de chances près de la valeur saisie), ${NSIM} fois. « Sûr » = aucune variation, « Moyen » = ±0,5 point ou ½ niveau, « Peu sûr » = ±1 point ou 1 niveau ; pour un critère quantitatif, l'écart papier/réalité en %. La barre grise montre où tombe le score dans 90 % des cas.</p>
     </div></details>
-  <div class="footer-actions">
-    <button class="btn" data-act="go" data-step="bareme">Modifier les barèmes</button>
-    <button class="btn" data-act="go" data-step="notes">Modifier les notes</button>
-  </div>`;
+  ${actions}`;
+}
+
+function viewExpress(d){
+  const W = weights(d), O = optsOf(d), left = notesLeft(d);
+  const crow = (c, i) => `<div class="stack-s" style="padding-block:6px">
+    <div class="row" style="align-items:flex-start">
+      <textarea class="field" rows="1" id="in-${c.id}" data-kind="c" data-id="${c.id}" placeholder="${esc(['Ex. Envie','Ex. Fatigue','Ex. Budget'][i] || 'Ex. Météo')}">${esc(c.name)}</textarea>
+      <button class="icon-btn" data-act="rm" data-kind="c" data-id="${c.id}" aria-label="Retirer">×</button></div>
+    <div class="conf"><span>Importance :</span>${IMP.map(([v,l])=>`<button class="${(c.imp||2)===v?'on':''}" data-act="setimp" data-id="${c.id}" data-v="${v}" aria-pressed="${(c.imp||2)===v}">${l}</button>`).join('')}</div></div>`;
+  let res = '';
+  if (O.length >= 2 && W.length){
+    if (left) res = `<p class="muted small" style="text-align:center">Encore ${left} note${left>1?'s':''} pour voir le résultat.</p>`;
+    else {
+      const {live, tie} = results(d, false), top = live[0];
+      res = `<div class="win"><span class="eyebrow" style="color:inherit;opacity:.8">${tie?'Égalité':'Verdict'}</span>
+        <span class="big">${tie ? esc(live[0].name)+' = '+esc(live[1].name) : esc(top.name)}</span>
+        <span class="mono">${fr(top.score,2)} / 5</span></div>
+        <div class="card stack">${live.map(o=>`<div class="xbar"><span style="overflow-wrap:anywhere">${esc(o.name)}</span><span class="mono">${fr(o.score,2)}</span>
+          <div class="track">${o.parts.map((p,k)=>`<span style="width:${p/5*100}%;background:${col(W[k].i)}"></span>`).join('')}</div></div>`).join('')}
+          <div class="legend">${W.map(c=>`<span><i style="background:${col(c.i)}"></i>${esc(c.name)} ${pct(c.w)}</span>`).join('')}</div></div>`;
+    }
+  }
+  return `
+  <div class="stack-s"><label class="eyebrow" for="f-title">Ta question</label>
+    <textarea class="field" rows="1" id="f-title" data-kind="t" placeholder="Ex. Je sors ce soir ?">${esc(d.title)}</textarea></div>
+  <div class="card stack"><h2>Options</h2>${listEditor(d,'o', i => ['Ex. Sortir','Ex. Rester'][i] || 'Ex. Option ' + (i+1))}</div>
+  <div class="card stack"><h2>Ce qui compte</h2>${d.criteria.map(crow).join('')}
+    <button class="btn" data-act="add" data-kind="c">+ Ajouter un critère</button>${suggChips(d, SUGGX)}</div>
+  <div class="card stack"><div><h2>Note chaque option</h2><p class="small muted">0 = très défavorable, 5 = très favorable.</p></div>
+    ${W.map(w=>`<div class="stack-s"><h3 class="nm-${w.id}">${esc(w.name)}</h3>
+      ${O.map(o=>`<div class="xrow"><span class="small nm-${o.id}">${esc(o.name)}</span>${segHtml(w.c, o, entry(d, w.c, o))}</div>`).join('')}</div>`).join('')}</div>
+  ${res}
+  <button class="btn" data-act="tofull">Passer en mode complet (duels, barèmes, risque) →</button>
+  <p class="small muted">Les importances deviennent des duels du tri croisé, que tu pourras affiner.</p>`;
 }
 
 /* ---------- Interactions ---------- */
 function nextOpen(d, from){
   const P = pairs(d);
-  for (let k=1;k<=P.length;k++){ const i=(from+k)%P.length; if (d.duels[pkey(P[i][0],P[i][1])]===undefined) return i; }
+  for (let k=1;k<=P.length;k++){ const i=(from+k)%P.length; if (d.duels[P[i].key]===undefined) return i; }
   return -1;
 }
 function clearEntries(d, cid){ Object.keys(d.notes).forEach(k => { if (k.startsWith(cid + '|')) delete d.notes[k]; }); }
 const setEntry = (d, cid, oid, patch) => { const k = cid + '|' + oid; d.notes[k] = {...(d.notes[k] || {}), ...patch}; };
+const openDec = (d, step) => { ui = {view:'dec', id:d.id, step, duel:0, ret:null, del:null, open:null, menu:false, msg:null}; window.scrollTo(0,0); };
 
 app.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t || t.disabled) return;
   const a = t.dataset.act, d = cur(), c = d && t.dataset.c ? crit(d, t.dataset.c) : null;
   switch(a){
-    case 'home': ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null}; break;
-    case 'new': {
-      const nd = {id:uid(), title:'', criteria:[newCrit(''),newCrit('')], options:[{id:uid(),name:''},{id:uid(),name:''}], duels:{}, notes:{}, updated:Date.now()};
-      store.decisions.push(nd); save();
-      ui = {view:'dec', id:nd.id, step:'setup', duel:0, ret:null, del:null, open:null};
-      render(); document.getElementById('f-title')?.focus(); window.scrollTo(0,0); return;
+    case 'home': ui = {view:'home', id:null, step:'setup', duel:0, ret:null, del:null, open:null, menu:false, msg:null}; break;
+    case 'new': case 'newx': {
+      const nd = newDec(a === 'newx' ? 'express' : 'full');
+      store.decisions.push(nd); save(); openDec(nd, a === 'newx' ? 'express' : 'setup');
+      render(); document.getElementById('f-title')?.focus(); return;
     }
     case 'open': {
       const od = store.decisions.find(x=>x.id===t.dataset.id), p = progress(od);
-      ui = {view:'dec', id:od.id, step:p, duel:0, ret:null, del:null, open:null};
+      openDec(od, p);
       if (p==='duels') ui.duel = Math.max(0, nextOpen(od, -1));
-      window.scrollTo(0,0); break;
+      break;
     }
     case 'del': ui.del = t.dataset.id; break;
     case 'del-no': ui.del = null; break;
     case 'del-yes': store.decisions = store.decisions.filter(x=>x.id!==t.dataset.id); ui.del=null; save(); break;
+    case 'expall': saveFile(`tri-croise-sauvegarde-${today()}.json`, packJSON(store.decisions), 'application/json'); ui.msg = {text:`${store.decisions.length} décision${store.decisions.length>1?'s':''} exportée${store.decisions.length>1?'s':''}.`}; break;
+    case 'imp': document.getElementById('imp-file')?.click(); return;
+    case 'menu': ui.menu = !ui.menu; break;
+    case 'exp1': saveFile(`${safeName(d.title)}-${today()}.json`, packJSON([d]), 'application/json'); ui.menu = false; break;
+    case 'csv': saveFile(`${safeName(d.title)}-${today()}.csv`, toCSV(d), 'text/csv;charset=utf-8'); ui.menu = false; break;
+    case 'dup': { const cp = duplicate(d); openDec(cp, progress(cp)); break; }
+    case 'tofull': toFull(d); touch(d); ui.step = 'poids'; window.scrollTo(0,0); break;
     case 'go': {
-      ui.step = t.dataset.step; ui.ret = null;
+      ui.step = t.dataset.step; ui.ret = null; ui.menu = false;
       if (ui.step==='duels') { const n = nextOpen(d, -1); ui.duel = n<0 ? 0 : n; }
       window.scrollTo(0,0); break;
     }
@@ -867,9 +1130,13 @@ app.addEventListener('click', e => {
       const k = t.dataset.kind==='c' ? 'criteria' : 'options';
       d[k] = d[k].filter(x=>x.id!==t.dataset.id); touch(d); break;
     }
+    case 'famtog': d.famOn = !d.famOn; if (d.famOn && !d.families.length) d.families.push({id:uid(), name:''}, {id:uid(), name:''}); touch(d); break;
+    case 'addf': { const id = uid(); d.families.push({id, name:''}); touch(d); render(); document.getElementById('in-'+id)?.focus(); return; }
+    case 'rmf': d.families = d.families.filter(f => f.id !== t.dataset.id); d.criteria.forEach(x => { if (x.fam === t.dataset.id) x.fam = null; }); touch(d); break;
+    case 'setimp': { const x = crit(d, t.dataset.id); if (x) { x.imp = Number(t.dataset.v); touch(d); } break; }
     case 'pick': {
-      const P = pairs(d), [x,y] = P[ui.duel];
-      d.duels[pkey(x,y)] = Number(t.dataset.v); touch(d); render();
+      const P = pairs(d);
+      d.duels[P[ui.duel].key] = Number(t.dataset.v); touch(d); render();
       setTimeout(() => {
         if (ui.view!=='dec' || ui.step!=='duels') return;
         if (ui.ret) { ui.step = ui.ret; ui.ret = null; render(); window.scrollTo(0,0); return; }
@@ -906,6 +1173,17 @@ app.addEventListener('click', e => {
   render();
 });
 
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'imp-file' && t.files && t.files[0]){
+    const f = t.files[0], r = new FileReader();
+    r.onload = () => { const res = importText(String(r.result)); ui.msg = res.err ? {text:res.err, err:true} : {text:res.ok}; render(); };
+    r.onerror = () => { ui.msg = {text:'Impossible de lire ce fichier.', err:true}; render(); };
+    r.readAsText(f);
+    t.value = '';
+  }
+});
+
 function refreshNotes(d){
   const cta = document.getElementById('cta-notes'); if (!cta) return;
   const left = notesLeft(d);
@@ -915,10 +1193,19 @@ function refreshNotes(d){
 }
 app.addEventListener('input', e => {
   const t = e.target, d = cur(); if (!d) return;
-  if (t.dataset.kind){
-    if (t.dataset.kind==='t') d.title = t.value;
-    else { const arr = t.dataset.kind==='c' ? d.criteria : d.options; const x = arr.find(z=>z.id===t.dataset.id); if (x) x.name = t.value; }
-    touch(d); fit(t);
+  const kind = t.dataset.kind;
+  if (kind){
+    if (kind === 't') d.title = t.value;
+    else if (kind === 'f') {
+      const f = d.families.find(z => z.id === t.dataset.id); if (f) f.name = t.value;
+      document.querySelectorAll(`option[data-f="${t.dataset.id}"]`).forEach(o => o.textContent = t.value.trim() || 'Famille sans nom');
+    }
+    else if (kind === 'cf') { const x = crit(d, t.dataset.id); if (x) x.fam = t.value || null; }
+    else {
+      const arr = kind==='c' ? d.criteria : d.options, i = arr.findIndex(z=>z.id===t.dataset.id);
+      if (i >= 0) { arr[i].name = t.value; document.querySelectorAll('.nm-' + t.dataset.id).forEach(el => el.textContent = t.value.trim() || (kind==='c' ? `Critère ${i+1}` : `Option ${i+1}`)); }
+    }
+    touch(d); if (t.tagName === 'TEXTAREA') fit(t);
     const info = document.getElementById('duel-info'); if (info) info.textContent = duelInfo(d);
     const cta = document.getElementById('cta-setup'); if (cta) cta.disabled = !reachable(d,'duels');
     document.querySelectorAll('.step').forEach(b => b.disabled = !reachable(d, b.dataset.step));
