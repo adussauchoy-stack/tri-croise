@@ -505,7 +505,7 @@ function computeResults(d, withMC){
         const a = nOf(win, ci) - nOf(o, ci), b = R(win) - R(o);
         if (Math.abs(b - a) < 1e-12) return;
         const t = b / (b - a);
-        if (t < 0 || t > 1) return;
+        if (t < 0 || t >= 1 - 1e-9) return; // t = 1 : simple égalité quand les notes sont identiques sur ce critère, pas une bascule
         if (!best || Math.abs(t - c.w) < Math.abs(best.t - c.w)) best = {t, o};
       });
       sens.push({c, best, dist: best ? Math.abs(best.t - c.w) : Infinity});
@@ -1241,6 +1241,27 @@ app.addEventListener('keydown', e => {
     e.preventDefault(); const nx = e.target.closest('.row')?.nextElementSibling?.querySelector('textarea'); if (nx) nx.focus(); else e.target.blur();
   }
 });
+/* Ouverture par lien : #import=<JSON en base64url>. Le contenu reste dans le navigateur (le fragment # n'est jamais envoyé au serveur). */
+(function hashImport(){
+  const m = location.hash.match(/^#import=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const b = atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));
+    const text = new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0)));
+    const data = JSON.parse(text);
+    const first = (data.decisions || [data])[0];
+    const known = first && store.decisions.find(x => x.id === first.id);
+    let d = known;
+    if (!known) {
+      const res = importText(text);
+      if (res.err) { ui.msg = {text:res.err, err:true}; return; }
+      d = store.decisions[store.decisions.length - 1];
+    }
+    openDec(d, reachable(d,'res') ? 'res' : 'setup');
+    if (known) ui.msg = {text:'Cette décision était déjà enregistrée : version existante ouverte, sans écraser tes modifications.'};
+  } catch(e) { ui.msg = {text:'Lien d\'import illisible.', err:true}; }
+})();
 render();
 })();
 </script>
